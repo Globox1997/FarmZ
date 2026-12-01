@@ -2,6 +2,7 @@ package net.farmz.util;
 
 import net.farmz.compat.FarmAndCharmCompat;
 import net.farmz.compat.SeasonsCompat;
+import net.farmz.data.BiomeGrowthLoader;
 import net.farmz.data.CropGrowthLoader;
 import net.farmz.init.AttachmentInit;
 import net.farmz.init.ConfigInit;
@@ -79,7 +80,7 @@ public class CropGrowthUtil {
     }
 
     private static float getGrowthMultiplier(ServerWorld world, BlockPos pos, BlockState state) {
-        float multiplier = SeasonsCompat.getGrowthMultiplier(world, pos, state) * FarmAndCharmCompat.getRainGrowthMultiplier(world, pos);
+        float multiplier = SeasonsCompat.getGrowthMultiplier(world, pos, state) * FarmAndCharmCompat.getRainGrowthMultiplier(world, pos) * BiomeGrowthLoader.getGrowthMultiplier(world, pos, state);
         BlockState soilState = world.getBlockState(pos.down());
         if (soilState.isOf(Blocks.FARMLAND) && soilState.get(FarmlandBlock.MOISTURE) <= 0) {
             multiplier *= ConfigInit.CONFIG.dryFarmlandGrowthMultiplier;

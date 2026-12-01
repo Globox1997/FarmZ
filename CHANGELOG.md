@@ -1,7 +1,6 @@
 ### Added
-- Sprinkler sound
-- Catch up growth for fixed timed crops
+- Biome and dimension crop growth speed - datadriven
 ### Fixed
-- Fixed golden chorus flower and cave vines
+- Fixed spinkler bug
 ### Changed
 - 

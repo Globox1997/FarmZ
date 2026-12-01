@@ -17,6 +17,8 @@ public class FarmConfig implements ConfigData {
     public boolean timedCropGrowthCatchUp = true;
     @Comment("Growth speed multiplier for fixed timed crops on dry farmland, 0 stops the growth")
     public float dryFarmlandGrowthMultiplier = 0.5F;
+    @Comment("Biome crop growth also changes the random ticks of crops without fixed timed growth")
+    public boolean biomeGrowthAffectsRandomTickCrops = true;
 
     @Comment("Xp drop on breaking the plant")
     public int goldenPlantMinXp = 0;

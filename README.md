@@ -42,3 +42,46 @@ FarmZ provides data/farmz/crop_growth/default.json:
   "minecraft:torchflower_crop": 12000
 }
 ```
+
+#### Biome crop growth
+Biomes and dimensions can change the growth speed of fixed timed crops. Each file is one modifier, all set filters have to match (biomes, dimensions and conditions) and a file without filters applies everywhere. Biome and crop entries starting with # are tags.  
+The multiplier applies to all fixed timed crops, crop entries override it (block ids before tags). 1 is normal speed, 0.5 half speed and 0 stops the growth. If multiple files match, their multipliers are multiplied.  
+Optional: conditions check the temperature and downfall of the biome, min and max are optional.  
+If the config option `biomeGrowthAffectsRandomTickCrops` is enabled (default), crops without fixed timed growth get more or fewer random ticks instead, so they grow faster or slower on average. Other plants like sweet berry bushes, cocoa or stems are only affected if they are listed in crops.  
+Put the json file inside data/modid/biome_growth/YOURFILE.json  
+
+Examples:
+```json
+{
+  "replace": false,
+  "biomes": ["minecraft:desert", "#minecraft:is_badlands"],
+  "multiplier": 0.75
+}
+```
+```json
+{
+  "replace": false,
+  "biomes": ["minecraft:desert", "#minecraft:is_badlands"],
+  "multiplier": 0.75,
+  "crops": {
+    "minecraft:wheat": 0.5,
+    "#minecraft:crops": 0.8
+  }
+}
+```
+```json
+{
+  "replace": false,
+  "biomes": ["minecraft:desert", "#minecraft:is_badlands"],
+  "dimensions": ["minecraft:overworld"],
+  "conditions": {
+    "temperature": { "min": 1.0 },
+    "downfall": { "max": 0.2 }
+  },
+  "multiplier": 0.75,
+  "crops": {
+    "minecraft:wheat": 0.5,
+    "#minecraft:crops": 0.8
+  }
+}
+```
