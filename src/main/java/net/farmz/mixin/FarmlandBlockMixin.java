@@ -3,6 +3,7 @@ package net.farmz.mixin;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.farmz.block.SprinklerBlock;
+import net.farmz.block.entity.SprinklerBlockEntity;
 import net.farmz.init.BlockInit;
 import net.farmz.init.ConfigInit;
 import net.minecraft.block.Block;
@@ -74,7 +75,7 @@ public abstract class FarmlandBlockMixin extends Block {
 
     @Inject(method = "isWaterNearby", at = @At("HEAD"), cancellable = true)
     private static void isWaterNearbyMixin(WorldView world, BlockPos pos, CallbackInfoReturnable<Boolean> info) {
-        if (world.getBlockState(pos).get(SprinklerBlock.SPRINKLED) || world.getBlockState(pos).get(SprinklerBlock.WATERED) > 0) {
+        if (world.getBlockState(pos).get(SprinklerBlock.SPRINKLED) || world.getBlockState(pos).get(SprinklerBlock.WATERED) > 0 || SprinklerBlockEntity.isInActiveSprinklerRange(world, pos)) {
             info.setReturnValue(true);
         }
     }
@@ -100,10 +101,12 @@ public abstract class FarmlandBlockMixin extends Block {
         return super.onUseWithItem(stack, state, world, pos, player, hand, hit);
     }
 
-//    @Override
-//    protected void onBlockAdded(BlockState state, World world, BlockPos pos, BlockState oldState, boolean notify) {
-////        System.out.println("ADDED");
-////        world.scheduleBlockTick(pos, this, 1);
-//        super.onBlockAdded(state, world, pos, oldState, notify);
-//    }
+    @Override
+    protected void onBlockAdded(BlockState state, World world, BlockPos pos, BlockState oldState, boolean notify) {
+        super.onBlockAdded(state, world, pos, oldState, notify);
+
+        if (!world.isClient() && !oldState.isOf(state.getBlock()) && !state.get(SprinklerBlock.SPRINKLED) && SprinklerBlockEntity.isInActiveSprinklerRange(world, pos)) {
+            world.setBlockState(pos, state.with(SprinklerBlock.SPRINKLED, true).with(FarmlandBlock.MOISTURE, 7), Block.NOTIFY_LISTENERS);
+        }
+    }
 }

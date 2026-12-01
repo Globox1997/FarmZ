@@ -13,6 +13,7 @@ import net.minecraft.registry.RegistryWrapper;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
+import net.minecraft.world.WorldView;
 
 public class SprinklerBlockEntity extends BlockEntity {
 
@@ -129,7 +130,11 @@ public class SprinklerBlockEntity extends BlockEntity {
         }
     }
 
-    private static boolean isSprinkledByOther(World world, BlockPos farmlandPos, BlockPos sprinklerPos) {
+    public static boolean isInActiveSprinklerRange(WorldView world, BlockPos farmlandPos) {
+        return isSprinkledByOther(world, farmlandPos, null);
+    }
+
+    private static boolean isSprinkledByOther(WorldView world, BlockPos farmlandPos, BlockPos sprinklerPos) {
         for (int i = -4; i < 5; i++) {
             for (int u = -4; u < 5; u++) {
                 BlockPos otherPos = farmlandPos.add(u, 1, i);
