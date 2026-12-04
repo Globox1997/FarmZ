@@ -5,6 +5,8 @@ import net.minecraft.server.level.ServerPlayer;
 
 public interface INetworkHelper {
 
+    boolean canSend(ServerPlayer player, CustomPacketPayload.Type<?> type);
+
     void sendToPlayer(ServerPlayer player, CustomPacketPayload payload);
 
 }

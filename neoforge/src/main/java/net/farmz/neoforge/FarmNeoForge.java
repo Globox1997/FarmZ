@@ -13,6 +13,7 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.AddServerReloadListenersEvent;
 import net.neoforged.neoforge.event.OnDatapackSyncEvent;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
 import net.neoforged.neoforge.registries.RegisterEvent;
@@ -26,10 +27,19 @@ public class FarmNeoForge {
         modBus.addListener(RegisterEvent.class, FarmNeoForge::register);
         modBus.addListener(EntityAttributeCreationEvent.class, event -> EntityInit.registerAttributes(event::put));
         modBus.addListener(RegisterPayloadHandlersEvent.class,
-                event -> event.registrar("1").playToClient(GoldItemChancePacket.PACKET_ID, GoldItemChancePacket.PACKET_CODEC));
+                event -> event.registrar("1").optional().playToClient(GoldItemChancePacket.PACKET_ID, GoldItemChancePacket.PACKET_CODEC));
 
         NeoForge.EVENT_BUS.addListener(AddServerReloadListenersEvent.class, event -> LoaderInit.registerReloadListeners(event::addListener));
-        NeoForge.EVENT_BUS.addListener(OnDatapackSyncEvent.class, FarmNeoForge::onDatapackSync);
+        NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerLoggedInEvent.class, event -> {
+            if (event.getEntity() instanceof ServerPlayer player) {
+                FarmServerPacket.syncGoldItemChances(player);
+            }
+        });
+        NeoForge.EVENT_BUS.addListener(OnDatapackSyncEvent.class, event -> {
+            if (event.getPlayer() == null) {
+                LoaderInit.onDataPackReloaded(event.getPlayerList().getServer(), true);
+            }
+        });
     }
 
     private static void register(RegisterEvent event) {
@@ -41,15 +51,6 @@ public class FarmNeoForge {
         event.register(Registries.BLOCK_ENTITY_TYPE, helper -> BlockInit.registerBlockEntities(helper::register));
         event.register(Registries.CREATIVE_MODE_TAB, helper -> ItemInit.registerCreativeModeTab(helper::register));
         event.register(NeoForgeRegistries.Keys.ATTACHMENT_TYPES, helper -> helper.register(FarmMain.identifierOf("crop_growth_times"), NeoForgeCropGrowthStorage.CROP_GROWTH_TIMES));
-    }
-
-    private static void onDatapackSync(OnDatapackSyncEvent event) {
-        ServerPlayer player = event.getPlayer();
-        if (player != null) {
-            FarmServerPacket.syncGoldItemChances(player);
-        } else {
-            LoaderInit.onDataPackReloaded(event.getPlayerList().getServer(), true);
-        }
     }
 
 }

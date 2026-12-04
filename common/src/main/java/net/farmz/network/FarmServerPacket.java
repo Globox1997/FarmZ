@@ -9,6 +9,8 @@ import java.util.HashMap;
 public class FarmServerPacket {
 
     public static void syncGoldItemChances(ServerPlayer serverPlayerEntity) {
-        Services.network().sendToPlayer(serverPlayerEntity, new GoldItemChancePacket(new HashMap<>(FarmLoader.GOLD_CHANCE_ITEMS)));
+        if (Services.network().canSend(serverPlayerEntity, GoldItemChancePacket.PACKET_ID)) {
+            Services.network().sendToPlayer(serverPlayerEntity, new GoldItemChancePacket(new HashMap<>(FarmLoader.GOLD_CHANCE_ITEMS)));
+        }
     }
 }
