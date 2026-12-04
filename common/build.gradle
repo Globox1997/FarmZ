@@ -1,0 +1,72 @@
+plugins {
+    id 'net.neoforged.moddev'
+}
+
+neoForge {
+    neoFormVersion = neo_form_version
+}
+
+sourceSets {
+    main {
+        java {
+            exclude 'net/farmz/compat/FarmAndCharmCompat.java'
+            exclude 'net/farmz/compat/FabricSeasonsCompat.java'
+            exclude 'net/farmz/compat/GoldenTomatoCropBodyBlock.java'
+            exclude 'net/farmz/compat/GoldenTomatoCropHeadBlock.java'
+            exclude 'net/farmz/mixin/compat/**'
+        }
+        resources {
+            srcDir 'src/main/generated'
+            exclude '.cache/**'
+        }
+    }
+}
+
+dependencies {
+    compileOnly("net.fabricmc:sponge-mixin:${mixin_version}")
+    compileOnly("io.github.llamalad7:mixinextras-common:${mixinextras_version}")
+    compileOnly("me.shedaniel.cloth:cloth-config:${cloth_config_version}") {
+        transitive = false
+    }
+    compileOnly("maven.modrinth:levelz:${levelz_version}-fabric") {
+        transitive = false
+    }
+    compileOnly("maven.modrinth:serene-seasons:${serene_seasons_fabric_version}") {
+        transitive = false
+    }
+}
+
+configurations {
+    commonJava {
+        canBeResolved = false
+        canBeConsumed = true
+    }
+    commonResources {
+        canBeResolved = false
+        canBeConsumed = true
+    }
+}
+
+artifacts {
+    commonJava file('src/main/java')
+    commonResources file('src/main/resources')
+    commonResources file('src/main/generated')
+}
+
+def loaderAttribute = Attribute.of('io.github.mcgradleconventions.loader', String)
+['apiElements', 'runtimeElements', 'sourcesElements'].each { variant ->
+    configurations.named(variant) {
+        attributes {
+            attribute(loaderAttribute, 'common')
+        }
+    }
+}
+sourceSets.configureEach {
+    [it.compileClasspathConfigurationName, it.runtimeClasspathConfigurationName].each { variant ->
+        configurations.named(variant) {
+            attributes {
+                attribute(loaderAttribute, 'common')
+            }
+        }
+    }
+}
