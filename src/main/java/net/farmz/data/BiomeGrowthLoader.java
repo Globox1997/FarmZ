@@ -8,22 +8,21 @@ import com.mojang.serialization.JsonOps;
 import net.fabricmc.fabric.api.resource.SimpleSynchronousResourceReloadListener;
 import net.farmz.FarmMain;
 import net.farmz.init.ConfigInit;
-import net.minecraft.block.Block;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.CropBlock;
-import net.minecraft.registry.Registries;
-import net.minecraft.registry.RegistryKey;
-import net.minecraft.registry.RegistryKeys;
-import net.minecraft.registry.entry.RegistryEntry;
-import net.minecraft.registry.tag.TagKey;
-import net.minecraft.resource.Resource;
-import net.minecraft.resource.ResourceManager;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.World;
-import net.minecraft.world.biome.Biome;
-
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.packs.resources.Resource;
+import net.minecraft.server.packs.resources.ResourceManager;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.CropBlock;
+import net.minecraft.world.level.block.state.BlockState;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.util.ArrayList;
@@ -39,29 +38,29 @@ public class BiomeGrowthLoader implements SimpleSynchronousResourceReloadListene
     public static final List<BiomeGrowthModifier> BIOME_GROWTH_MODIFIERS = new ArrayList<>();
 
     private static final Map<CacheKey, Float> MULTIPLIER_CACHE = new HashMap<>();
-    private static final Map<RegistryKey<Biome>, Float> DOWNFALL_CACHE = new HashMap<>();
+    private static final Map<ResourceKey<Biome>, Float> DOWNFALL_CACHE = new HashMap<>();
     private static final Map<Block, Boolean> LISTED_CACHE = new HashMap<>();
 
     @Override
-    public Identifier getFabricId() {
+    public ResourceLocation getFabricId() {
         return FarmMain.identifierOf("biome_growth_loader");
     }
 
     @Override
-    public void reload(ResourceManager resourceManager) {
+    public void onResourceManagerReload(ResourceManager resourceManager) {
         List<BiomeGrowthModifier> biomeGrowthModifiers = new ArrayList<>();
 
-        resourceManager.findAllResources("biome_growth", id -> id.getPath().endsWith(".json")).forEach((id, resources) -> {
+        resourceManager.listResourceStacks("biome_growth", id -> id.getPath().endsWith(".json")).forEach((id, resources) -> {
             List<BiomeGrowthModifier> fileModifiers = new ArrayList<>();
             for (Resource resource : resources) {
-                try (InputStream stream = resource.getInputStream()) {
+                try (InputStream stream = resource.open()) {
                     JsonObject json = JsonParser.parseReader(new InputStreamReader(stream)).getAsJsonObject();
                     if (json.has("replace") && json.get("replace").getAsBoolean()) {
                         fileModifiers.clear();
                     }
                     fileModifiers.add(parseModifier(id, json));
                 } catch (Exception e) {
-                    FarmLoader.LOGGER.error("Failed to load biome growth file {} from {}: {}", id, resource.getPackId(), e.toString());
+                    FarmLoader.LOGGER.error("Failed to load biome growth file {} from {}: {}", id, resource.sourcePackId(), e.toString());
                 }
             }
             biomeGrowthModifiers.addAll(fileModifiers);
@@ -78,12 +77,12 @@ public class BiomeGrowthLoader implements SimpleSynchronousResourceReloadListene
         LISTED_CACHE.clear();
     }
 
-    public static float getRandomTickMultiplier(ServerWorld world, BlockPos pos, BlockState state) {
+    public static float getRandomTickMultiplier(ServerLevel world, BlockPos pos, BlockState state) {
         if (!ConfigInit.CONFIG.biomeGrowthAffectsRandomTickCrops || BIOME_GROWTH_MODIFIERS.isEmpty()) {
             return 1.0F;
         }
         if (state.getBlock() instanceof CropBlock cropBlock) {
-            if (cropBlock.isMature(state)) {
+            if (cropBlock.isMaxAge(state)) {
                 return 1.0F;
             }
         } else if (!LISTED_CACHE.computeIfAbsent(state.getBlock(), block -> BIOME_GROWTH_MODIFIERS.stream().anyMatch(modifier -> modifier.listsCrop(state)))) {
@@ -92,18 +91,18 @@ public class BiomeGrowthLoader implements SimpleSynchronousResourceReloadListene
         return getGrowthMultiplier(world, pos, state);
     }
 
-    public static float getGrowthMultiplier(ServerWorld world, BlockPos pos, BlockState state) {
+    public static float getGrowthMultiplier(ServerLevel world, BlockPos pos, BlockState state) {
         if (BIOME_GROWTH_MODIFIERS.isEmpty()) {
             return 1.0F;
         }
-        RegistryEntry<Biome> biome = world.getBiome(pos);
-        if (biome.getKey().isEmpty()) {
+        Holder<Biome> biome = world.getBiome(pos);
+        if (biome.unwrapKey().isEmpty()) {
             return computeGrowthMultiplier(world, biome, state);
         }
-        return MULTIPLIER_CACHE.computeIfAbsent(new CacheKey(world.getRegistryKey(), biome.getKey().get(), state.getBlock()), key -> computeGrowthMultiplier(world, biome, state));
+        return MULTIPLIER_CACHE.computeIfAbsent(new CacheKey(world.dimension(), biome.unwrapKey().get(), state.getBlock()), key -> computeGrowthMultiplier(world, biome, state));
     }
 
-    private static float computeGrowthMultiplier(ServerWorld world, RegistryEntry<Biome> biome, BlockState state) {
+    private static float computeGrowthMultiplier(ServerLevel world, Holder<Biome> biome, BlockState state) {
         float multiplier = 1.0F;
         float downfall = Float.NaN;
         boolean isCrop = state.getBlock() instanceof CropBlock;
@@ -114,41 +113,41 @@ public class BiomeGrowthLoader implements SimpleSynchronousResourceReloadListene
             if (modifier.hasDownfallCondition() && Float.isNaN(downfall)) {
                 downfall = getDownfall(world, biome);
             }
-            if (modifier.matches(world.getRegistryKey().getValue(), biome, downfall)) {
+            if (modifier.matches(world.dimension().location(), biome, downfall)) {
                 multiplier *= modifier.getMultiplier(state);
             }
         }
         return multiplier;
     }
 
-    private static float getDownfall(ServerWorld world, RegistryEntry<Biome> biome) {
-        if (biome.getKey().isPresent() && DOWNFALL_CACHE.containsKey(biome.getKey().get())) {
-            return DOWNFALL_CACHE.get(biome.getKey().get());
+    private static float getDownfall(ServerLevel world, Holder<Biome> biome) {
+        if (biome.unwrapKey().isPresent() && DOWNFALL_CACHE.containsKey(biome.unwrapKey().get())) {
+            return DOWNFALL_CACHE.get(biome.unwrapKey().get());
         }
-        float downfall = Biome.NETWORK_CODEC.encodeStart(world.getRegistryManager().getOps(JsonOps.INSTANCE), biome.value()).result()
+        float downfall = Biome.NETWORK_CODEC.encodeStart(world.registryAccess().createSerializationContext(JsonOps.INSTANCE), biome.value()).result()
                 .filter(JsonElement::isJsonObject).map(json -> json.getAsJsonObject().get("downfall")).map(JsonElement::getAsFloat).orElse(Float.NaN);
-        biome.getKey().ifPresent(key -> DOWNFALL_CACHE.put(key, downfall));
+        biome.unwrapKey().ifPresent(key -> DOWNFALL_CACHE.put(key, downfall));
         return downfall;
     }
 
-    private static BiomeGrowthModifier parseModifier(Identifier fileId, JsonObject json) {
-        Set<Identifier> biomes = new HashSet<>();
+    private static BiomeGrowthModifier parseModifier(ResourceLocation fileId, JsonObject json) {
+        Set<ResourceLocation> biomes = new HashSet<>();
         List<TagKey<Biome>> biomeTags = new ArrayList<>();
         if (json.has("biomes")) {
             for (JsonElement element : json.getAsJsonArray("biomes")) {
                 String biome = element.getAsString();
                 if (biome.startsWith("#")) {
-                    biomeTags.add(TagKey.of(RegistryKeys.BIOME, Identifier.of(biome.substring(1))));
+                    biomeTags.add(TagKey.create(Registries.BIOME, ResourceLocation.parse(biome.substring(1))));
                 } else {
-                    biomes.add(Identifier.of(biome));
+                    biomes.add(ResourceLocation.parse(biome));
                 }
             }
         }
 
-        Set<Identifier> dimensions = new HashSet<>();
+        Set<ResourceLocation> dimensions = new HashSet<>();
         if (json.has("dimensions")) {
             for (JsonElement element : json.getAsJsonArray("dimensions")) {
-                dimensions.add(Identifier.of(element.getAsString()));
+                dimensions.add(ResourceLocation.parse(element.getAsString()));
             }
         }
 
@@ -169,9 +168,9 @@ public class BiomeGrowthLoader implements SimpleSynchronousResourceReloadListene
                 String key = entry.getKey();
                 float cropMultiplier = parseMultiplier(fileId, key, entry.getValue());
                 if (key.startsWith("#")) {
-                    cropTags.put(TagKey.of(RegistryKeys.BLOCK, Identifier.of(key.substring(1))), cropMultiplier);
-                } else if (Registries.BLOCK.containsId(Identifier.of(key))) {
-                    crops.put(Registries.BLOCK.get(Identifier.of(key)), cropMultiplier);
+                    cropTags.put(TagKey.create(Registries.BLOCK, ResourceLocation.parse(key.substring(1))), cropMultiplier);
+                } else if (BuiltInRegistries.BLOCK.containsKey(ResourceLocation.parse(key))) {
+                    crops.put(BuiltInRegistries.BLOCK.get(ResourceLocation.parse(key)), cropMultiplier);
                 } else {
                     FarmLoader.LOGGER.warn("Biome growth file {} references unknown block: {}, skipping.", fileId, key);
                 }
@@ -193,7 +192,7 @@ public class BiomeGrowthLoader implements SimpleSynchronousResourceReloadListene
         }
     }
 
-    private static float parseMultiplier(Identifier fileId, String key, JsonElement element) {
+    private static float parseMultiplier(ResourceLocation fileId, String key, JsonElement element) {
         float multiplier = element.getAsFloat();
         if (multiplier < 0.0F) {
             FarmLoader.LOGGER.warn("Biome growth file {} has a negative multiplier for {}, using 0.", fileId, key);
@@ -202,6 +201,6 @@ public class BiomeGrowthLoader implements SimpleSynchronousResourceReloadListene
         return multiplier;
     }
 
-    private record CacheKey(RegistryKey<World> world, RegistryKey<Biome> biome, Block block) {
+    private record CacheKey(ResourceKey<Level> world, ResourceKey<Biome> biome, Block block) {
     }
 }

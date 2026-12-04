@@ -4,7 +4,7 @@ import net.fabricmc.api.ModInitializer;
 import net.fabricmc.loader.api.FabricLoader;
 import net.farmz.init.*;
 import net.farmz.network.FarmServerPacket;
-import net.minecraft.util.Identifier;
+import net.minecraft.resources.ResourceLocation;
 
 public class FarmMain implements ModInitializer {
 
@@ -25,8 +25,8 @@ public class FarmMain implements ModInitializer {
         CompatInit.init();
     }
 
-    public static Identifier identifierOf(String name) {
-        return Identifier.of("farmz", name);
+    public static ResourceLocation identifierOf(String name) {
+        return ResourceLocation.fromNamespaceAndPath("farmz", name);
     }
 
 }

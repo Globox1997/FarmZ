@@ -1,6 +1,6 @@
 package net.farmz.mixin.misc;
 
-import net.minecraft.item.BoneMealItem;
+import net.minecraft.world.item.BoneMealItem;
 import org.spongepowered.asm.mixin.Mixin;
 
 @Mixin(BoneMealItem.class)

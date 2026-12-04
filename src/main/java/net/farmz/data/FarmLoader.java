@@ -4,10 +4,10 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import net.fabricmc.fabric.api.resource.SimpleSynchronousResourceReloadListener;
 import net.farmz.FarmMain;
-import net.minecraft.registry.Registries;
-import net.minecraft.resource.Resource;
-import net.minecraft.resource.ResourceManager;
-import net.minecraft.util.Identifier;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.packs.resources.Resource;
+import net.minecraft.server.packs.resources.ResourceManager;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -20,22 +20,22 @@ public class FarmLoader implements SimpleSynchronousResourceReloadListener {
 
     public static final Logger LOGGER = LogManager.getLogger("FarmZ");
 
-    public static final Map<Identifier, Integer> GOLD_CHANCE_ITEMS = new HashMap<>();
-    public static final Map<Identifier, Integer> CLIENT_GOLD_CHANCE_ITEMS = new HashMap<>();
+    public static final Map<ResourceLocation, Integer> GOLD_CHANCE_ITEMS = new HashMap<>();
+    public static final Map<ResourceLocation, Integer> CLIENT_GOLD_CHANCE_ITEMS = new HashMap<>();
 
     @Override
-    public Identifier getFabricId() {
+    public ResourceLocation getFabricId() {
         return FarmMain.identifierOf("farm_loader");
     }
 
     @Override
-    public void reload(ResourceManager resourceManager) {
-        Map<Identifier, Integer> goldChanceItems = new HashMap<>();
+    public void onResourceManagerReload(ResourceManager resourceManager) {
+        Map<ResourceLocation, Integer> goldChanceItems = new HashMap<>();
 
-        resourceManager.findAllResources("farmer", id -> id.getPath().endsWith(".json")).forEach((id, resources) -> {
-            Map<Identifier, Integer> fileEntries = new HashMap<>();
+        resourceManager.listResourceStacks("farmer", id -> id.getPath().endsWith(".json")).forEach((id, resources) -> {
+            Map<ResourceLocation, Integer> fileEntries = new HashMap<>();
             for (Resource resource : resources) {
-                try (InputStream stream = resource.getInputStream()) {
+                try (InputStream stream = resource.open()) {
                     JsonObject json = JsonParser.parseReader(new InputStreamReader(stream)).getAsJsonObject();
                     if (json.has("replace") && json.get("replace").getAsBoolean()) {
                         fileEntries.clear();
@@ -45,15 +45,15 @@ public class FarmLoader implements SimpleSynchronousResourceReloadListener {
                         if (key.equals("replace")) {
                             continue;
                         }
-                        Identifier itemId = Identifier.of(key);
-                        if (!Registries.ITEM.containsId(itemId)) {
+                        ResourceLocation itemId = ResourceLocation.parse(key);
+                        if (!BuiltInRegistries.ITEM.containsKey(itemId)) {
                             LOGGER.warn("Item JSON references unknown item: {}, skipping.", key);
                             continue;
                         }
                         fileEntries.put(itemId, json.get(key).getAsInt());
                     }
                 } catch (Exception e) {
-                    LOGGER.error("Failed to load item file {} from {}: {}", id, resource.getPackId(), e.toString());
+                    LOGGER.error("Failed to load item file {} from {}: {}", id, resource.sourcePackId(), e.toString());
                 }
             }
             goldChanceItems.putAll(fileEntries);

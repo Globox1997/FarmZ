@@ -4,28 +4,28 @@ import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
 import net.farmz.FarmMain;
 import net.farmz.entity.BeethuutEntity;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityType;
-import net.minecraft.entity.SpawnGroup;
-import net.minecraft.entity.mob.MobEntity;
-import net.minecraft.item.Item;
-import net.minecraft.item.SpawnEggItem;
-import net.minecraft.registry.Registries;
-import net.minecraft.registry.Registry;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.SpawnEggItem;
 
 public class EntityInit {
 
     public static final EntityType<BeethuutEntity> BEETHUUT = register("beethuut", 10757932, 2846762,
-            EntityType.Builder.create(BeethuutEntity::new, SpawnGroup.CREATURE).dimensions(0.7F, 1.0F).eyeHeight(0.6F).build());
+            EntityType.Builder.of(BeethuutEntity::new, MobCategory.CREATURE).sized(0.7F, 1.0F).eyeHeight(0.6F).build());
 
 
     private static <T extends Entity> EntityType<T> register(String id, int primaryColor, int secondaryColor, EntityType<T> entityType) {
         if (primaryColor != 0) {
-            Item item = Registry.register(Registries.ITEM, FarmMain.identifierOf("spawn_" + id),
-                    new SpawnEggItem((EntityType<? extends MobEntity>) entityType, primaryColor, secondaryColor, new Item.Settings()));
-            ItemGroupEvents.modifyEntriesEvent(ItemInit.FARMZ_ITEM_GROUP).register(entries -> entries.add(item));
+            Item item = Registry.register(BuiltInRegistries.ITEM, FarmMain.identifierOf("spawn_" + id),
+                    new SpawnEggItem((EntityType<? extends Mob>) entityType, primaryColor, secondaryColor, new Item.Properties()));
+            ItemGroupEvents.modifyEntriesEvent(ItemInit.FARMZ_ITEM_GROUP).register(entries -> entries.accept(item));
         }
-        return Registry.register(Registries.ENTITY_TYPE, FarmMain.identifierOf(id), entityType);
+        return Registry.register(BuiltInRegistries.ENTITY_TYPE, FarmMain.identifierOf(id), entityType);
     }
 
     public static void init() {

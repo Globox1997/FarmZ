@@ -14,49 +14,49 @@ import net.farmz.data.FarmLoader;
 import net.farmz.entity.model.BeethuutModel;
 import net.farmz.entity.render.BeethuutRenderer;
 import net.farmz.particle.SprinklerParticle;
-import net.minecraft.client.color.world.BiomeColors;
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.render.block.entity.BlockEntityRendererFactories;
-import net.minecraft.client.render.entity.model.EntityModelLayer;
-import net.minecraft.registry.Registries;
-import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
-import net.minecraft.util.Identifier;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.model.geom.ModelLayerLocation;
+import net.minecraft.client.renderer.BiomeColors;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 
 @Environment(EnvType.CLIENT)
 public class RenderInit {
 
-    public static final EntityModelLayer SPRINKLER_LAYER = new EntityModelLayer(FarmMain.identifierOf("sprinkler_render_layer"), "sprinkler_render_layer");
+    public static final ModelLayerLocation SPRINKLER_LAYER = new ModelLayerLocation(FarmMain.identifierOf("sprinkler_render_layer"), "sprinkler_render_layer");
 
-    public static final EntityModelLayer BEETHUUT_LAYER = new EntityModelLayer(FarmMain.identifierOf("beethuut_render_layer"), "beethuut_render_layer");
+    public static final ModelLayerLocation BEETHUUT_LAYER = new ModelLayerLocation(FarmMain.identifierOf("beethuut_render_layer"), "beethuut_render_layer");
 
     public static void init() {
         EntityModelLayerRegistry.registerModelLayer(SPRINKLER_LAYER, SprinklerBlockRenderer::getTexturedModelData);
         // Blocks
-        BlockEntityRendererFactories.register(BlockInit.SPRINKLER_ENTITY, SprinklerBlockRenderer::new);
+        BlockEntityRenderers.register(BlockInit.SPRINKLER_ENTITY, SprinklerBlockRenderer::new);
 
-        BlockRenderLayerMap.INSTANCE.putBlock(BlockInit.GLISTERING_SWEET_BERRY_BUSH, RenderLayer.getCutout());
-        BlockRenderLayerMap.INSTANCE.putBlock(BlockInit.GOLDEN_POTATOES, RenderLayer.getCutout());
-        BlockRenderLayerMap.INSTANCE.putBlock(BlockInit.GOLDEN_BEETROOTS, RenderLayer.getCutout());
-        BlockRenderLayerMap.INSTANCE.putBlock(BlockInit.GOLDEN_CARROTS, RenderLayer.getCutout());
-        BlockRenderLayerMap.INSTANCE.putBlock(BlockInit.GLISTERING_CAVE_VINES, RenderLayer.getCutout());
-        BlockRenderLayerMap.INSTANCE.putBlock(BlockInit.GLISTERING_CAVE_VINES_PLANT, RenderLayer.getCutout());
-        BlockRenderLayerMap.INSTANCE.putBlock(BlockInit.GOLDEN_CHORUS_FLOWER, RenderLayer.getCutout());
-        BlockRenderLayerMap.INSTANCE.putBlock(BlockInit.GOLDEN_WHEAT, RenderLayer.getCutout());
-        BlockRenderLayerMap.INSTANCE.putBlock(BlockInit.GOLDEN_COCOA, RenderLayer.getCutout());
+        BlockRenderLayerMap.INSTANCE.putBlock(BlockInit.GLISTERING_SWEET_BERRY_BUSH, RenderType.cutout());
+        BlockRenderLayerMap.INSTANCE.putBlock(BlockInit.GOLDEN_POTATOES, RenderType.cutout());
+        BlockRenderLayerMap.INSTANCE.putBlock(BlockInit.GOLDEN_BEETROOTS, RenderType.cutout());
+        BlockRenderLayerMap.INSTANCE.putBlock(BlockInit.GOLDEN_CARROTS, RenderType.cutout());
+        BlockRenderLayerMap.INSTANCE.putBlock(BlockInit.GLISTERING_CAVE_VINES, RenderType.cutout());
+        BlockRenderLayerMap.INSTANCE.putBlock(BlockInit.GLISTERING_CAVE_VINES_PLANT, RenderType.cutout());
+        BlockRenderLayerMap.INSTANCE.putBlock(BlockInit.GOLDEN_CHORUS_FLOWER, RenderType.cutout());
+        BlockRenderLayerMap.INSTANCE.putBlock(BlockInit.GOLDEN_WHEAT, RenderType.cutout());
+        BlockRenderLayerMap.INSTANCE.putBlock(BlockInit.GOLDEN_COCOA, RenderType.cutout());
 
         // Particle
         ParticleFactoryRegistry.getInstance().register(ParticleInit.SPRINKLER_PARTICLE, SprinklerParticle.DefaultFactory::new);
 
-        ColorProviderRegistry.BLOCK.register((state, world, pos, tintIndex) -> world != null && world.getBlockEntity(pos) != null ? BiomeColors.getWaterColor(world, pos) : 3708358, BlockInit.SPRINKLER);
+        ColorProviderRegistry.BLOCK.register((state, world, pos, tintIndex) -> world != null && world.getBlockEntity(pos) != null ? BiomeColors.getAverageWaterColor(world, pos) : 3708358, BlockInit.SPRINKLER);
 
         EntityRendererRegistry.register(EntityInit.BEETHUUT, BeethuutRenderer::new);
         EntityModelLayerRegistry.registerModelLayer(BEETHUUT_LAYER, BeethuutModel::getTexturedModelData);
 
         ItemTooltipCallback.EVENT.register((stack, tooltipContext, tooltipType, lines) -> {
-            Identifier itemId = Registries.ITEM.getId(stack.getItem());
+            ResourceLocation itemId = BuiltInRegistries.ITEM.getKey(stack.getItem());
             if (FarmLoader.CLIENT_GOLD_CHANCE_ITEMS.containsKey(itemId)) {
-                lines.add(Text.translatable("item.farmz.golden_crop_chance", FarmLoader.CLIENT_GOLD_CHANCE_ITEMS.get(itemId)).formatted(Formatting.DARK_GREEN));
+                lines.add(Component.translatable("item.farmz.golden_crop_chance", FarmLoader.CLIENT_GOLD_CHANCE_ITEMS.get(itemId)).withStyle(ChatFormatting.DARK_GREEN));
             }
         });
 

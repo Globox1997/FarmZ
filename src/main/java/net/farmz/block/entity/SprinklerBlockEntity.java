@@ -4,16 +4,16 @@ import net.farmz.block.SprinklerBlock;
 import net.farmz.init.BlockInit;
 import net.farmz.init.ParticleInit;
 import net.farmz.init.SoundInit;
-import net.minecraft.block.Block;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.FarmlandBlock;
-import net.minecraft.block.entity.BlockEntity;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.registry.RegistryWrapper;
-import net.minecraft.sound.SoundCategory;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.World;
-import net.minecraft.world.WorldView;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.FarmBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
 
 public class SprinklerBlockEntity extends BlockEntity {
 
@@ -25,18 +25,18 @@ public class SprinklerBlockEntity extends BlockEntity {
     }
 
     @Override
-    protected void readNbt(NbtCompound nbt, RegistryWrapper.WrapperLookup registryLookup) {
-        super.readNbt(nbt, registryLookup);
+    protected void loadAdditional(CompoundTag nbt, HolderLookup.Provider registryLookup) {
+        super.loadAdditional(nbt, registryLookup);
         this.rotation = nbt.getDouble("Rotation");
     }
 
     @Override
-    protected void writeNbt(NbtCompound nbt, RegistryWrapper.WrapperLookup registryLookup) {
-        super.writeNbt(nbt, registryLookup);
+    protected void saveAdditional(CompoundTag nbt, HolderLookup.Provider registryLookup) {
+        super.saveAdditional(nbt, registryLookup);
         nbt.putDouble("Rotation", this.rotation);
     }
 
-    public static void clientTick(World world, BlockPos pos, BlockState state, SprinklerBlockEntity blockEntity) {
+    public static void clientTick(Level world, BlockPos pos, BlockState state, SprinklerBlockEntity blockEntity) {
         blockEntity.setLastRotation(blockEntity.getRotation());
         if (blockEntity.hasPowerAndWater(state)) {
             blockEntity.setRotation(blockEntity.getRotation() + 0.1D);
@@ -63,32 +63,32 @@ public class SprinklerBlockEntity extends BlockEntity {
         }
     }
 
-    public static void serverTick(World world, BlockPos pos, BlockState state, SprinklerBlockEntity blockEntity) {
+    public static void serverTick(Level world, BlockPos pos, BlockState state, SprinklerBlockEntity blockEntity) {
         if (blockEntity.hasPowerAndWater(state)) {
-            if (world.getTime() % 50 == 0) {
+            if (world.getGameTime() % 50 == 0) {
                 sprinkle(world, pos, true);
             }
-            if (world.getTime() % 11 == 0) {
-                world.playSound(null, pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D, SoundInit.SPRINKLER_EVENT, SoundCategory.BLOCKS, 0.5f, 0.9f + world.getRandom().nextFloat() * 0.2f, world.getRandom().nextLong());
+            if (world.getGameTime() % 11 == 0) {
+                world.playSeededSound(null, pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D, SoundInit.SPRINKLER_EVENT, SoundSource.BLOCKS, 0.5f, 0.9f + world.getRandom().nextFloat() * 0.2f, world.getRandom().nextLong());
             }
         }
     }
 
     @Override
-    public void markDirty() {
-        super.markDirty();
+    public void setChanged() {
+        super.setChanged();
         this.sendUpdate();
     }
 
     private void sendUpdate() {
-        if (this.getWorld() != null) {
-            BlockState state = this.getWorld().getBlockState(this.getPos());
-            this.getWorld().updateListeners(this.getPos(), state, state, 3);
+        if (this.getLevel() != null) {
+            BlockState state = this.getLevel().getBlockState(this.getBlockPos());
+            this.getLevel().sendBlockUpdated(this.getBlockPos(), state, state, 3);
         }
     }
 
     public boolean hasPowerAndWater(BlockState state) {
-        return state.get(SprinklerBlock.WATER) && state.get(SprinklerBlock.POWERED);
+        return state.getValue(SprinklerBlock.WATER) && state.getValue(SprinklerBlock.POWERED);
     }
 
     public double getRotation() {
@@ -107,42 +107,42 @@ public class SprinklerBlockEntity extends BlockEntity {
         this.lastRotation = lastRotation;
     }
 
-    public static void sprinkle(World world, BlockPos pos, boolean sprinkle) {
+    public static void sprinkle(Level world, BlockPos pos, boolean sprinkle) {
         for (int i = -4; i < 5; i++) {
             for (int u = -4; u < 5; u++) {
                 if (sprinkle && world.getRandom().nextFloat() < 0.3F) {
                     continue;
                 }
-                BlockPos checkPos = pos.add(u, -1, i);
+                BlockPos checkPos = pos.offset(u, -1, i);
                 BlockState state = world.getBlockState(checkPos);
-                if (state.getBlock() instanceof FarmlandBlock farmlandBlock) {
+                if (state.getBlock() instanceof FarmBlock farmlandBlock) {
                     if (sprinkle) {
-                        int moisture = world.getBlockState(checkPos).get(FarmlandBlock.MOISTURE);
-                        if (moisture < 7 || !state.get(SprinklerBlock.SPRINKLED)) {
-                            state = state.with(FarmlandBlock.MOISTURE, Math.min(state.get(FarmlandBlock.MOISTURE) + 1, 7));
-                            world.setBlockState(checkPos, state.with(SprinklerBlock.SPRINKLED, sprinkle), Block.NOTIFY_LISTENERS);
+                        int moisture = world.getBlockState(checkPos).getValue(FarmBlock.MOISTURE);
+                        if (moisture < 7 || !state.getValue(SprinklerBlock.SPRINKLED)) {
+                            state = state.setValue(FarmBlock.MOISTURE, Math.min(state.getValue(FarmBlock.MOISTURE) + 1, 7));
+                            world.setBlock(checkPos, state.setValue(SprinklerBlock.SPRINKLED, sprinkle), Block.UPDATE_CLIENTS);
                         }
-                    } else if (state.get(SprinklerBlock.SPRINKLED) && !isSprinkledByOther(world, checkPos, pos)) {
-                        world.setBlockState(checkPos, state.with(SprinklerBlock.SPRINKLED, false), Block.NOTIFY_LISTENERS);
+                    } else if (state.getValue(SprinklerBlock.SPRINKLED) && !isSprinkledByOther(world, checkPos, pos)) {
+                        world.setBlock(checkPos, state.setValue(SprinklerBlock.SPRINKLED, false), Block.UPDATE_CLIENTS);
                     }
                 }
             }
         }
     }
 
-    public static boolean isInActiveSprinklerRange(WorldView world, BlockPos farmlandPos) {
+    public static boolean isInActiveSprinklerRange(LevelReader world, BlockPos farmlandPos) {
         return isSprinkledByOther(world, farmlandPos, null);
     }
 
-    private static boolean isSprinkledByOther(WorldView world, BlockPos farmlandPos, BlockPos sprinklerPos) {
+    private static boolean isSprinkledByOther(LevelReader world, BlockPos farmlandPos, BlockPos sprinklerPos) {
         for (int i = -4; i < 5; i++) {
             for (int u = -4; u < 5; u++) {
-                BlockPos otherPos = farmlandPos.add(u, 1, i);
+                BlockPos otherPos = farmlandPos.offset(u, 1, i);
                 if (otherPos.equals(sprinklerPos)) {
                     continue;
                 }
                 BlockState otherState = world.getBlockState(otherPos);
-                if (otherState.isOf(BlockInit.SPRINKLER) && otherState.get(SprinklerBlock.WATER) && otherState.get(SprinklerBlock.POWERED)) {
+                if (otherState.is(BlockInit.SPRINKLER) && otherState.getValue(SprinklerBlock.WATER) && otherState.getValue(SprinklerBlock.POWERED)) {
                     return true;
                 }
             }

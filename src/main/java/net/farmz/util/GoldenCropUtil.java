@@ -9,58 +9,58 @@ import net.levelz.entity.LevelExperienceOrbEntity;
 import net.levelz.level.LevelManager;
 import net.levelz.level.PlayerSkill;
 import net.levelz.level.SkillBonus;
-import net.minecraft.block.BlockState;
-import net.minecraft.enchantment.EnchantmentHelper;
-import net.minecraft.enchantment.Enchantments;
-import net.minecraft.entity.ExperienceOrbEntity;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.ItemStack;
-import net.minecraft.registry.Registries;
-import net.minecraft.registry.RegistryKeys;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.util.math.intprovider.UniformIntProvider;
-import net.minecraft.world.GameRules;
-import net.minecraft.world.World;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.valueproviders.UniformInt;
+import net.minecraft.world.entity.ExperienceOrb;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
 
 public class GoldenCropUtil {
 
-    public static void setGoldenBlockState(World world, BlockPos pos, BlockState state, LivingEntity placer) {
-        if (!world.isClient() && placer != null) {
+    public static void setGoldenBlockState(Level world, BlockPos pos, BlockState state, LivingEntity placer) {
+        if (!world.isClientSide() && placer != null) {
             int goldenPlantChance = 0;
-            if (FarmMain.isLevelzLoaded && placer instanceof PlayerEntity playerEntity) {
+            if (FarmMain.isLevelzLoaded && placer instanceof Player playerEntity) {
                 goldenPlantChance += levelZGoldenPlantChanceBonus(playerEntity);
             }
-            for (ItemStack stack : placer.getEquippedItems()) {
-                Identifier itemId = Registries.ITEM.getId(stack.getItem());
+            for (ItemStack stack : placer.getAllSlots()) {
+                ResourceLocation itemId = BuiltInRegistries.ITEM.getKey(stack.getItem());
                 if (FarmLoader.GOLD_CHANCE_ITEMS.containsKey(itemId)) {
                     goldenPlantChance += FarmLoader.GOLD_CHANCE_ITEMS.get(itemId);
                 }
             }
-            if (state.contains(SprinklerBlock.GOLDEN) && goldenPlantChance > 0 && world.getRandom().nextInt(100) < goldenPlantChance) {
-                world.setBlockState(pos, state.with(SprinklerBlock.GOLDEN, true));
+            if (state.hasProperty(SprinklerBlock.GOLDEN) && goldenPlantChance > 0 && world.getRandom().nextInt(100) < goldenPlantChance) {
+                world.setBlockAndUpdate(pos, state.setValue(SprinklerBlock.GOLDEN, true));
             }
         }
     }
 
-    public static void dropGoldenPlantExperience(BlockState state, ServerWorld world, BlockPos pos, ItemStack tool, boolean dropExperience) {
+    public static void dropGoldenPlantExperience(BlockState state, ServerLevel world, BlockPos pos, ItemStack tool, boolean dropExperience) {
         if (dropExperience) {
-            int i = EnchantmentHelper.getBlockExperience(world, tool, UniformIntProvider.create(ConfigInit.CONFIG.goldenPlantMinXp, ConfigInit.CONFIG.goldenPlantMaxXp).get(world.getRandom()));
-            if (i > 0 && world.getGameRules().getBoolean(GameRules.DO_TILE_DROPS)) {
-                ExperienceOrbEntity.spawn(world, Vec3d.ofCenter(pos), i);
+            int i = EnchantmentHelper.processBlockExperience(world, tool, UniformInt.of(ConfigInit.CONFIG.goldenPlantMinXp, ConfigInit.CONFIG.goldenPlantMaxXp).sample(world.getRandom()));
+            if (i > 0 && world.getGameRules().getBoolean(GameRules.RULE_DOBLOCKDROPS)) {
+                ExperienceOrb.award(world, Vec3.atCenterOf(pos), i);
 
                 if (FarmMain.isLevelzLoaded) {
-                    LevelExperienceOrbEntity.spawn(world, Vec3d.ofCenter(pos), (int) (i * ConfigInit.CONFIG.goldenPlantXPMultiplier));
+                    LevelExperienceOrbEntity.spawn(world, Vec3.atCenterOf(pos), (int) (i * ConfigInit.CONFIG.goldenPlantXPMultiplier));
                 }
             }
         }
     }
 
-    private static int levelZGoldenPlantChanceBonus(PlayerEntity playerEntity) {
-        if (EnchantmentHelper.getEquipmentLevel(playerEntity.getRegistryManager().get(RegistryKeys.ENCHANTMENT).entryOf(Enchantments.SILK_TOUCH), playerEntity) <= 0) {
+    private static int levelZGoldenPlantChanceBonus(Player playerEntity) {
+        if (EnchantmentHelper.getEnchantmentLevel(playerEntity.registryAccess().registryOrThrow(Registries.ENCHANTMENT).getHolderOrThrow(Enchantments.SILK_TOUCH), playerEntity) <= 0) {
             if (LevelManager.BONUSES.containsKey("plantDropChance")) {
                 LevelManager levelManager = ((LevelManagerAccess) playerEntity).getLevelManager();
                 SkillBonus skillBonus = LevelManager.BONUSES.get("plantDropChance");

@@ -1,9 +1,9 @@
 package net.farmz.init;
 
 import net.farmz.FarmMain;
-import net.minecraft.registry.Registries;
-import net.minecraft.registry.Registry;
-import net.minecraft.sound.SoundEvent;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.sounds.SoundEvent;
 
 public class SoundInit {
 
@@ -16,7 +16,7 @@ public class SoundInit {
     public static SoundEvent SPRINKLER_EVENT = register("sprinkler");
 
     private static SoundEvent register(String id) {
-        return Registry.register(Registries.SOUND_EVENT, FarmMain.identifierOf(id), SoundEvent.of(FarmMain.identifierOf(id)));
+        return Registry.register(BuiltInRegistries.SOUND_EVENT, FarmMain.identifierOf(id), SoundEvent.createVariableRangeEvent(FarmMain.identifierOf(id)));
     }
 
     public static void init() {

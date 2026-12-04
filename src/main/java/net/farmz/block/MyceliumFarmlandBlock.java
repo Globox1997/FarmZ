@@ -1,12 +1,11 @@
 package net.farmz.block;
 
-import net.minecraft.block.CropBlock;
-import net.minecraft.block.FarmlandBlock;
+import net.minecraft.world.level.block.FarmBlock;
 
 // Unused
-public class MyceliumFarmlandBlock extends FarmlandBlock {
+public class MyceliumFarmlandBlock extends FarmBlock {
 
-    public MyceliumFarmlandBlock(Settings settings) {
+    public MyceliumFarmlandBlock(Properties settings) {
         super(settings);
     }
 

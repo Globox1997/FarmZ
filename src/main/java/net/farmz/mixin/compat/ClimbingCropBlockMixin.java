@@ -4,15 +4,15 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.farmz.FarmMain;
 import net.farmz.block.SprinklerBlock;
-import net.minecraft.block.Block;
-import net.minecraft.block.BlockState;
-import net.minecraft.registry.Registries;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.state.StateManager;
-import net.minecraft.state.property.BooleanProperty;
-import net.minecraft.state.property.IntProperty;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.shape.VoxelShape;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.block.state.properties.IntegerProperty;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import net.satisfy.farm_and_charm.core.block.crops.ClimbingCropBlock;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -30,36 +30,36 @@ public abstract class ClimbingCropBlockMixin extends Block {
     @Final
     public static BooleanProperty SUPPORTED;
 
-    public ClimbingCropBlockMixin(Settings settings) {
+    public ClimbingCropBlockMixin(Properties settings) {
         super(settings);
     }
 
     @Shadow
-    protected abstract IntProperty getAgeProperty();
+    protected abstract IntegerProperty getAgeProperty();
 
     @Shadow
     protected abstract int getMaxAge();
 
     @Inject(method = "<init>", at = @At("TAIL"))
-    private void initMixin(Settings settings, VoxelShape shape, CallbackInfo info) {
-        this.setDefaultState(this.getDefaultState().withIfExists(SprinklerBlock.GOLDEN, false));
+    private void initMixin(Properties settings, VoxelShape shape, CallbackInfo info) {
+        this.registerDefaultState(this.defaultBlockState().trySetValue(SprinklerBlock.GOLDEN, false));
     }
 
-    @Inject(method = "appendProperties", at = @At("TAIL"))
-    private void appendPropertiesMixin(StateManager.Builder<Block, BlockState> builder, CallbackInfo info) {
+    @Inject(method = "createBlockStateDefinition", at = @At("TAIL"))
+    private void appendPropertiesMixin(StateDefinition.Builder<Block, BlockState> builder, CallbackInfo info) {
         builder.add(SprinklerBlock.GOLDEN);
     }
 
-    @WrapOperation(method = "randomTick", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/world/ServerWorld;setBlockState(Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/block/BlockState;I)Z"))
-    private boolean randomTickMixin(ServerWorld instance, BlockPos pos, BlockState state, int flags, Operation<Boolean> original) {
-        if (state.contains(SprinklerBlock.GOLDEN) && state.get(SprinklerBlock.GOLDEN) && state.get(getAgeProperty()) == getMaxAge()) {
-            String path = Registries.BLOCK.getId(state.getBlock()).getPath();
-            Block block = Registries.BLOCK.get(FarmMain.identifierOf("golden_" + path));
-            if (block.getDefaultState().isAir()) {
-                block = Registries.BLOCK.get(FarmMain.identifierOf("glistering_" + path));
+    @WrapOperation(method = "randomTick", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerLevel;setBlock(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;I)Z"))
+    private boolean randomTickMixin(ServerLevel instance, BlockPos pos, BlockState state, int flags, Operation<Boolean> original) {
+        if (state.hasProperty(SprinklerBlock.GOLDEN) && state.getValue(SprinklerBlock.GOLDEN) && state.getValue(getAgeProperty()) == getMaxAge()) {
+            String path = BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath();
+            Block block = BuiltInRegistries.BLOCK.get(FarmMain.identifierOf("golden_" + path));
+            if (block.defaultBlockState().isAir()) {
+                block = BuiltInRegistries.BLOCK.get(FarmMain.identifierOf("glistering_" + path));
             }
-            if (!block.getDefaultState().isAir()) {
-                return original.call(instance, pos, block.getDefaultState().withIfExists(SUPPORTED, state.get(SUPPORTED)), flags);
+            if (!block.defaultBlockState().isAir()) {
+                return original.call(instance, pos, block.defaultBlockState().trySetValue(SUPPORTED, state.getValue(SUPPORTED)), flags);
             }
         }
         return original.call(instance, pos, state, flags);

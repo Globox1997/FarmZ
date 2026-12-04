@@ -1,64 +1,71 @@
 package net.farmz.entity;
 
 import net.farmz.init.SoundInit;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.Blocks;
-import net.minecraft.block.CropBlock;
-import net.minecraft.entity.EntityType;
-import net.minecraft.entity.ai.goal.*;
-import net.minecraft.entity.attribute.DefaultAttributeContainer;
-import net.minecraft.entity.attribute.EntityAttributes;
-import net.minecraft.entity.damage.DamageSource;
-import net.minecraft.entity.mob.MobEntity;
-import net.minecraft.entity.mob.PathAwareEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.particle.ParticleTypes;
-import net.minecraft.recipe.Ingredient;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.sound.SoundEvent;
-import net.minecraft.sound.SoundEvents;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.World;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
+import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
+import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
+import net.minecraft.world.entity.ai.goal.RandomStrollGoal;
+import net.minecraft.world.entity.ai.goal.TemptGoal;
+import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
+import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CropBlock;
+import net.minecraft.world.level.block.state.BlockState;
 
-public class BeethuutEntity extends PathAwareEntity {
+public class BeethuutEntity extends PathfinderMob {
 
-    public BeethuutEntity(EntityType<? extends PathAwareEntity> entityType, World world) {
+    public BeethuutEntity(EntityType<? extends PathfinderMob> entityType, Level world) {
         super(entityType, world);
-        this.experiencePoints = 2;
+        this.xpReward = 2;
     }
 
     @Override
-    public void initGoals() {
-        this.goalSelector.add(0, new SwimGoal(this));
-        this.goalSelector.add(1, new MeleeAttackGoal(this, 1.0D, true));
-        this.goalSelector.add(3, new TemptGoal(this, 1.25D, Ingredient.ofItems(Items.BEETROOT_SEEDS), true));
-        this.goalSelector.add(5, new WanderAroundFarGoal(this, 1.0D));
-        this.goalSelector.add(6, new WanderAroundGoal(this, 1.0));
-        this.goalSelector.add(7, new LookAtEntityGoal(this, PlayerEntity.class, 6.0F));
-        this.goalSelector.add(8, new LookAroundGoal(this));
-        this.targetSelector.add(3, (new RevengeGoal(this, new Class[0])).setGroupRevenge());
+    public void registerGoals() {
+        this.goalSelector.addGoal(0, new FloatGoal(this));
+        this.goalSelector.addGoal(1, new MeleeAttackGoal(this, 1.0D, true));
+        this.goalSelector.addGoal(3, new TemptGoal(this, 1.25D, Ingredient.of(Items.BEETROOT_SEEDS), true));
+        this.goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 1.0D));
+        this.goalSelector.addGoal(6, new RandomStrollGoal(this, 1.0));
+        this.goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 6.0F));
+        this.goalSelector.addGoal(8, new RandomLookAroundGoal(this));
+        this.targetSelector.addGoal(3, (new HurtByTargetGoal(this, new Class[0])).setAlertOthers());
     }
 
-    public static DefaultAttributeContainer.Builder createBeethuutAttributes() {
-        return MobEntity.createMobAttributes().add(EntityAttributes.GENERIC_MAX_HEALTH, 10.0D).add(EntityAttributes.GENERIC_MOVEMENT_SPEED, 0.2D).add(EntityAttributes.GENERIC_ATTACK_DAMAGE, 1.0D)
-                .add(EntityAttributes.GENERIC_FOLLOW_RANGE, 30.0D);
+    public static AttributeSupplier.Builder createBeethuutAttributes() {
+        return Mob.createMobAttributes().add(Attributes.MAX_HEALTH, 10.0D).add(Attributes.MOVEMENT_SPEED, 0.2D).add(Attributes.ATTACK_DAMAGE, 1.0D)
+                .add(Attributes.FOLLOW_RANGE, 30.0D);
     }
 
     @Override
     public void tick() {
         super.tick();
 
-        if (this.getWorld() instanceof ServerWorld serverWorld && serverWorld.getTime() % 20 == 0 && this.getRandom().nextFloat() <= 0.05f) {
-            BlockPos cropPos = this.getBlockPos().up();
+        if (this.level() instanceof ServerLevel serverWorld && serverWorld.getGameTime() % 20 == 0 && this.getRandom().nextFloat() <= 0.05f) {
+            BlockPos cropPos = this.blockPosition().above();
             BlockState cropState = serverWorld.getBlockState(cropPos);
-            if (serverWorld.getBlockState(this.getBlockPos()).isOf(Blocks.FARMLAND) && cropState.getBlock() instanceof CropBlock cropBlock && cropBlock.getAge(cropState) < cropBlock.getMaxAge()) {
-                cropBlock.grow(serverWorld, this.getRandom(), cropPos, cropState);
-                serverWorld.spawnParticles(ParticleTypes.HAPPY_VILLAGER, cropPos.getX() + 0.5D, cropPos.getY() + 0.5D, cropPos.getZ() + 0.5D, 5, 0.25D, 0.25D, 0.25D, 0.0D);
+            if (serverWorld.getBlockState(this.blockPosition()).is(Blocks.FARMLAND) && cropState.getBlock() instanceof CropBlock cropBlock && cropBlock.getAge(cropState) < cropBlock.getMaxAge()) {
+                cropBlock.performBonemeal(serverWorld, this.getRandom(), cropPos, cropState);
+                serverWorld.sendParticles(ParticleTypes.HAPPY_VILLAGER, cropPos.getX() + 0.5D, cropPos.getY() + 0.5D, cropPos.getZ() + 0.5D, 5, 0.25D, 0.25D, 0.25D, 0.0D);
                 this.playSound(SoundInit.BEETHUUT_IDLE_EVENT, 1.0f, 1.0f);
             } else if (this.getRandom().nextFloat() < 0.01f) {
-                this.dropStack(new ItemStack(Items.BEETROOT_SEEDS));
+                this.spawnAtLocation(new ItemStack(Items.BEETROOT_SEEDS));
                 this.playSound(SoundInit.BEETHUUT_IDLE_EVENT, 1.0f, 1.0f);
             }
         }
@@ -81,6 +88,6 @@ public class BeethuutEntity extends PathAwareEntity {
 
     @Override
     protected void playStepSound(BlockPos pos, BlockState state) {
-        this.playSound(SoundEvents.ENTITY_WOLF_STEP, 0.15F, 1.0F);
+        this.playSound(SoundEvents.WOLF_STEP, 0.15F, 1.0F);
     }
 }

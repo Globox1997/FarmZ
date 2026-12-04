@@ -4,63 +4,68 @@ import com.mojang.serialization.MapCodec;
 import net.farmz.init.BlockInit;
 import net.farmz.init.ItemInit;
 import net.farmz.util.GoldenCropUtil;
-import net.minecraft.block.*;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityType;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.mob.RavagerEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvents;
-import net.minecraft.util.ActionResult;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.util.shape.VoxelShape;
-import net.minecraft.world.BlockView;
-import net.minecraft.world.GameRules;
-import net.minecraft.world.World;
-import net.minecraft.world.WorldView;
-import net.minecraft.world.event.GameEvent;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.monster.Ravager;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.BushBlock;
+import net.minecraft.world.level.block.SweetBerryBushBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.gameevent.GameEvent;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
-public class GoldenCropBlock extends PlantBlock {
+public class GoldenCropBlock extends BushBlock {
 
-    public static final MapCodec<GoldenCropBlock> CODEC = createCodec(GoldenCropBlock::new);
+    public static final MapCodec<GoldenCropBlock> CODEC = simpleCodec(GoldenCropBlock::new);
 
-    private static final VoxelShape SHAPE = Block.createCuboidShape(0.0, 0.0, 0.0, 16.0, 9.0, 16.0);
+    private static final VoxelShape SHAPE = Block.box(0.0, 0.0, 0.0, 16.0, 9.0, 16.0);
 
     @Nullable
     private VoxelShape shape;
     private Item item;
 
-    public GoldenCropBlock(@Nullable VoxelShape shape, Settings settings) {
+    public GoldenCropBlock(@Nullable VoxelShape shape, Properties settings) {
         this(settings);
         this.shape = shape;
     }
 
-    public GoldenCropBlock(Settings settings) {
+    public GoldenCropBlock(Properties settings) {
         super(settings);
     }
 
     @Override
-    public MapCodec<GoldenCropBlock> getCodec() {
+    public MapCodec<GoldenCropBlock> codec() {
         return CODEC;
     }
 
     @Override
-    public ItemStack getPickStack(WorldView world, BlockPos pos, BlockState state) {
+    public ItemStack getCloneItemStack(LevelReader world, BlockPos pos, BlockState state) {
         if (ItemInit.GOLDEN_CROP_ITEMS.containsKey(state.getBlock())) {
             return new ItemStack(ItemInit.GOLDEN_CROP_ITEMS.get(state.getBlock()));
         }
-        return super.getPickStack(world, pos, state);
+        return super.getCloneItemStack(world, pos, state);
     }
 
     @Override
-    protected VoxelShape getOutlineShape(BlockState state, BlockView world, BlockPos pos, ShapeContext context) {
+    protected VoxelShape getShape(BlockState state, BlockGetter world, BlockPos pos, CollisionContext context) {
         if (this.shape != null) {
             return this.shape;
         }
@@ -68,62 +73,62 @@ public class GoldenCropBlock extends PlantBlock {
     }
 
     @Override
-    protected boolean canPlantOnTop(BlockState floor, BlockView world, BlockPos pos) {
-        return floor.isOf(Blocks.FARMLAND);
+    protected boolean mayPlaceOn(BlockState floor, BlockGetter world, BlockPos pos) {
+        return floor.is(Blocks.FARMLAND);
     }
 
     @Override
-    protected void onEntityCollision(BlockState state, World world, BlockPos pos, Entity entity) {
-        if (!world.isClient() && entity instanceof RavagerEntity && world.getGameRules().getBoolean(GameRules.DO_MOB_GRIEFING)) {
-            world.breakBlock(pos, true, entity);
+    protected void entityInside(BlockState state, Level world, BlockPos pos, Entity entity) {
+        if (!world.isClientSide() && entity instanceof Ravager && world.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING)) {
+            world.destroyBlock(pos, true, entity);
         }
 
-        if (state.isOf(BlockInit.GLISTERING_SWEET_BERRY_BUSH) && entity instanceof LivingEntity && entity.getType() != EntityType.FOX && entity.getType() != EntityType.BEE) {
-            entity.slowMovement(state, new Vec3d(0.8F, 0.75, 0.8F));
-            if (!world.isClient() && (entity.lastRenderX != entity.getX() || entity.lastRenderZ != entity.getZ())) {
-                double d = Math.abs(entity.getX() - entity.lastRenderX);
-                double e = Math.abs(entity.getZ() - entity.lastRenderZ);
+        if (state.is(BlockInit.GLISTERING_SWEET_BERRY_BUSH) && entity instanceof LivingEntity && entity.getType() != EntityType.FOX && entity.getType() != EntityType.BEE) {
+            entity.makeStuckInBlock(state, new Vec3(0.8F, 0.75, 0.8F));
+            if (!world.isClientSide() && (entity.xOld != entity.getX() || entity.zOld != entity.getZ())) {
+                double d = Math.abs(entity.getX() - entity.xOld);
+                double e = Math.abs(entity.getZ() - entity.zOld);
                 if (d >= 0.003F || e >= 0.003F) {
-                    entity.damage(world.getDamageSources().sweetBerryBush(), 1.0F);
+                    entity.hurt(world.damageSources().sweetBerryBush(), 1.0F);
                 }
             }
         }
-        super.onEntityCollision(state, world, pos, entity);
+        super.entityInside(state, world, pos, entity);
     }
 
     @Override
-    protected ActionResult onUse(BlockState state, World world, BlockPos pos, PlayerEntity player, BlockHitResult hit) {
-        if (state.isOf(BlockInit.GLISTERING_SWEET_BERRY_BUSH)) {
+    protected InteractionResult useWithoutItem(BlockState state, Level world, BlockPos pos, Player player, BlockHitResult hit) {
+        if (state.is(BlockInit.GLISTERING_SWEET_BERRY_BUSH)) {
             int j = 1 + world.getRandom().nextInt(2);
-            dropStack(world, pos, new ItemStack(ItemInit.GLISTERING_SWEET_BERRIES, j));
-            world.playSound(null, pos, SoundEvents.BLOCK_SWEET_BERRY_BUSH_PICK_BERRIES, SoundCategory.BLOCKS, 1.0F, 0.8F + world.getRandom().nextFloat() * 0.4F);
-            BlockState blockState = Blocks.SWEET_BERRY_BUSH.getDefaultState().with(SweetBerryBushBlock.AGE, 1);
+            popResource(world, pos, new ItemStack(ItemInit.GLISTERING_SWEET_BERRIES, j));
+            world.playSound(null, pos, SoundEvents.SWEET_BERRY_BUSH_PICK_BERRIES, SoundSource.BLOCKS, 1.0F, 0.8F + world.getRandom().nextFloat() * 0.4F);
+            BlockState blockState = Blocks.SWEET_BERRY_BUSH.defaultBlockState().setValue(SweetBerryBushBlock.AGE, 1);
 
-            world.setBlockState(pos, blockState, Block.NOTIFY_LISTENERS);
-            world.emitGameEvent(GameEvent.BLOCK_CHANGE, pos, GameEvent.Emitter.of(player, blockState));
-            return ActionResult.success(world.isClient());
+            world.setBlock(pos, blockState, Block.UPDATE_CLIENTS);
+            world.gameEvent(GameEvent.BLOCK_CHANGE, pos, GameEvent.Context.of(player, blockState));
+            return InteractionResult.sidedSuccess(world.isClientSide());
         } else {
-            return super.onUse(state, world, pos, player, hit);
+            return super.useWithoutItem(state, world, pos, player, hit);
         }
     }
 
     @Override
-    protected boolean canPlaceAt(BlockState state, WorldView world, BlockPos pos) {
-        return hasEnoughLightAt(world, pos) && super.canPlaceAt(state, world, pos);
+    protected boolean canSurvive(BlockState state, LevelReader world, BlockPos pos) {
+        return hasEnoughLightAt(world, pos) && super.canSurvive(state, world, pos);
     }
 
-    private static boolean hasEnoughLightAt(WorldView world, BlockPos pos) {
-        return world.getBaseLightLevel(pos, 0) >= 8;
+    private static boolean hasEnoughLightAt(LevelReader world, BlockPos pos) {
+        return world.getRawBrightness(pos, 0) >= 8;
     }
 
     @Override
-    protected boolean hasRandomTicks(BlockState state) {
+    protected boolean isRandomlyTicking(BlockState state) {
         return false;
     }
 
     @Override
-    protected void onStacksDropped(BlockState state, ServerWorld world, BlockPos pos, ItemStack tool, boolean dropExperience) {
-        super.onStacksDropped(state, world, pos, tool, dropExperience);
+    protected void spawnAfterBreak(BlockState state, ServerLevel world, BlockPos pos, ItemStack tool, boolean dropExperience) {
+        super.spawnAfterBreak(state, world, pos, tool, dropExperience);
 
         GoldenCropUtil.dropGoldenPlantExperience(state, world, pos, tool, dropExperience);
     }

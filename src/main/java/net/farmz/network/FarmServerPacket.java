@@ -5,8 +5,7 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.farmz.data.FarmLoader;
 import net.farmz.network.packet.GoldItemChancePacket;
-import net.minecraft.server.network.ServerPlayerEntity;
-
+import net.minecraft.server.level.ServerPlayer;
 import java.util.HashMap;
 
 public class FarmServerPacket {
@@ -17,7 +16,7 @@ public class FarmServerPacket {
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> syncGoldItemChances(handler.getPlayer()));
     }
 
-    public static void syncGoldItemChances(ServerPlayerEntity serverPlayerEntity) {
+    public static void syncGoldItemChances(ServerPlayer serverPlayerEntity) {
         ServerPlayNetworking.send(serverPlayerEntity, new GoldItemChancePacket(new HashMap<>(FarmLoader.GOLD_CHANCE_ITEMS)));
     }
 }

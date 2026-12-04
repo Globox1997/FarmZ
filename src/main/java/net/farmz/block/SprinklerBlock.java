@@ -2,100 +2,100 @@ package net.farmz.block;
 
 import net.farmz.block.entity.SprinklerBlockEntity;
 import net.farmz.init.BlockInit;
-import net.minecraft.block.Block;
-import net.minecraft.block.BlockEntityProvider;
-import net.minecraft.block.BlockRenderType;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.entity.BlockEntity;
-import net.minecraft.block.entity.BlockEntityTicker;
-import net.minecraft.block.entity.BlockEntityType;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.ItemUsage;
-import net.minecraft.item.Items;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.state.StateManager;
-import net.minecraft.state.property.BooleanProperty;
-import net.minecraft.state.property.IntProperty;
-import net.minecraft.state.property.Properties;
-import net.minecraft.util.Hand;
-import net.minecraft.util.ItemActionResult;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.random.Random;
-import net.minecraft.world.World;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemUtils;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.EntityBlock;
+import net.minecraft.world.level.block.RenderShape;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityTicker;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.block.state.properties.IntegerProperty;
+import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
 
-public class SprinklerBlock extends Block implements BlockEntityProvider {
+public class SprinklerBlock extends Block implements EntityBlock {
 
-    public static final BooleanProperty POWERED = Properties.POWERED;
-    public static final BooleanProperty WATER = BooleanProperty.of("water");
+    public static final BooleanProperty POWERED = BlockStateProperties.POWERED;
+    public static final BooleanProperty WATER = BooleanProperty.create("water");
 
-    public static final BooleanProperty GOLDEN = BooleanProperty.of("golden");
-    public static final BooleanProperty EGG = BooleanProperty.of("egg");
-    public static final BooleanProperty SPRINKLED = BooleanProperty.of("sprinkled");
-    public static final IntProperty WATERED = IntProperty.of("watered", 0, 7);
+    public static final BooleanProperty GOLDEN = BooleanProperty.create("golden");
+    public static final BooleanProperty EGG = BooleanProperty.create("egg");
+    public static final BooleanProperty SPRINKLED = BooleanProperty.create("sprinkled");
+    public static final IntegerProperty WATERED = IntegerProperty.create("watered", 0, 7);
 
-    public SprinklerBlock(Settings settings) {
+    public SprinklerBlock(Properties settings) {
         super(settings);
-        this.setDefaultState(this.stateManager.getDefaultState().with(POWERED, false).with(WATER, false));
+        this.registerDefaultState(this.stateDefinition.any().setValue(POWERED, false).setValue(WATER, false));
     }
 
     @Override
-    public BlockEntity createBlockEntity(BlockPos pos, BlockState state) {
+    public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
         return new SprinklerBlockEntity(pos, state);
     }
 
     @Nullable
     @Override
-    public <T extends BlockEntity> BlockEntityTicker<T> getTicker(World world, BlockState state, BlockEntityType<T> type) {
-        return checkType(type, BlockInit.SPRINKLER_ENTITY, world.isClient() ? SprinklerBlockEntity::clientTick : SprinklerBlockEntity::serverTick);
+    public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level world, BlockState state, BlockEntityType<T> type) {
+        return checkType(type, BlockInit.SPRINKLER_ENTITY, world.isClientSide() ? SprinklerBlockEntity::clientTick : SprinklerBlockEntity::serverTick);
     }
 
     @Override
-    public BlockRenderType getRenderType(BlockState state) {
-        return BlockRenderType.ENTITYBLOCK_ANIMATED;
+    public RenderShape getRenderShape(BlockState state) {
+        return RenderShape.ENTITYBLOCK_ANIMATED;
     }
 
     @Override
-    protected ItemActionResult onUseWithItem(ItemStack stack, BlockState state, World world, BlockPos pos, PlayerEntity player, Hand hand, BlockHitResult hit) {
+    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level world, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (world.getBlockEntity(pos) instanceof SprinklerBlockEntity sprinklerBlockEntity) {
-            if (player.getStackInHand(hand).isOf(Items.WATER_BUCKET) && !state.get(WATER)) {
-                if (!world.isClient()) {
-                    player.setStackInHand(hand, ItemUsage.exchangeStack(stack, player, new ItemStack(Items.BUCKET)));
-                    world.setBlockState(pos, state.cycle(WATER), Block.NOTIFY_LISTENERS);
+            if (player.getItemInHand(hand).is(Items.WATER_BUCKET) && !state.getValue(WATER)) {
+                if (!world.isClientSide()) {
+                    player.setItemInHand(hand, ItemUtils.createFilledResult(stack, player, new ItemStack(Items.BUCKET)));
+                    world.setBlock(pos, state.cycle(WATER), Block.UPDATE_CLIENTS);
                 }
-                return ItemActionResult.SUCCESS;
+                return ItemInteractionResult.SUCCESS;
             }
         }
 
-        return super.onUseWithItem(stack, state, world, pos, player, hand, hit);
+        return super.useItemOn(stack, state, world, pos, player, hand, hit);
     }
 
     @Override
-    protected void neighborUpdate(BlockState state, World world, BlockPos pos, Block sourceBlock, BlockPos sourcePos, boolean notify) {
-        if (!world.isClient()) {
-            boolean bl = state.get(POWERED);
-            if (bl != world.isReceivingRedstonePower(pos)) {
+    protected void neighborChanged(BlockState state, Level world, BlockPos pos, Block sourceBlock, BlockPos sourcePos, boolean notify) {
+        if (!world.isClientSide()) {
+            boolean bl = state.getValue(POWERED);
+            if (bl != world.hasNeighborSignal(pos)) {
                 if (bl) {
-                    world.scheduleBlockTick(pos, this, 4);
+                    world.scheduleTick(pos, this, 4);
                 } else {
-                    world.setBlockState(pos, state.cycle(POWERED), Block.NOTIFY_LISTENERS);
+                    world.setBlock(pos, state.cycle(POWERED), Block.UPDATE_CLIENTS);
                 }
             }
         }
     }
 
     @Override
-    protected void scheduledTick(BlockState state, ServerWorld world, BlockPos pos, Random random) {
-        if (state.get(POWERED) && !world.isReceivingRedstonePower(pos)) {
-            world.setBlockState(pos, state.cycle(POWERED), Block.NOTIFY_LISTENERS);
+    protected void tick(BlockState state, ServerLevel world, BlockPos pos, RandomSource random) {
+        if (state.getValue(POWERED) && !world.hasNeighborSignal(pos)) {
+            world.setBlock(pos, state.cycle(POWERED), Block.UPDATE_CLIENTS);
         }
     }
 
     @Override
-    protected void appendProperties(StateManager.Builder<Block, BlockState> builder) {
+    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         builder.add(POWERED);
         builder.add(WATER);
     }
@@ -107,17 +107,17 @@ public class SprinklerBlock extends Block implements BlockEntityProvider {
     }
 
     @Override
-    public void onPlaced(World world, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack itemStack) {
-        super.onPlaced(world, pos, state, placer, itemStack);
+    public void setPlacedBy(Level world, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack itemStack) {
+        super.setPlacedBy(world, pos, state, placer, itemStack);
     }
 
     @Override
-    protected void onStateReplaced(BlockState state, World world, BlockPos pos, BlockState newState, boolean moved) {
-        super.onStateReplaced(state, world, pos, newState, moved);
+    protected void onRemove(BlockState state, Level world, BlockPos pos, BlockState newState, boolean moved) {
+        super.onRemove(state, world, pos, newState, moved);
 
-        boolean wasActive = state.get(WATER) && state.get(POWERED);
-        boolean isActive = newState.isOf(this) && newState.get(WATER) && newState.get(POWERED);
-        if (!world.isClient() && wasActive && !isActive) {
+        boolean wasActive = state.getValue(WATER) && state.getValue(POWERED);
+        boolean isActive = newState.is(this) && newState.getValue(WATER) && newState.getValue(POWERED);
+        if (!world.isClientSide() && wasActive && !isActive) {
             SprinklerBlockEntity.sprinkle(world, pos, false);
         }
     }

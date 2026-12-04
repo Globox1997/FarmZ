@@ -2,8 +2,8 @@ package net.farmz.compat;
 
 import net.fabricmc.loader.api.FabricLoader;
 import net.farmz.data.FarmLoader;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.util.math.BlockPos;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
 import net.satisfy.farm_and_charm.platform.PlatformHelper;
 
 public class FarmAndCharmCompat {
@@ -12,8 +12,8 @@ public class FarmAndCharmCompat {
 
     private static boolean disabled = false;
 
-    public static float getRainGrowthMultiplier(ServerWorld world, BlockPos pos) {
-        if (isFarmAndCharmLoaded && !disabled && world.hasRain(pos.up())) {
+    public static float getRainGrowthMultiplier(ServerLevel world, BlockPos pos) {
+        if (isFarmAndCharmLoaded && !disabled && world.isRainingAt(pos.above())) {
             try {
                 if (PlatformHelper.isRainGrowthEffectEnabled()) {
                     return 1.0F + (world.isThundering() ? 0.7F : 0.5F) * PlatformHelper.getRainGrowthMultiplier();

@@ -6,11 +6,17 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.farmz.entity.BeethuutEntity;
 import net.minecraft.client.model.*;
-import net.minecraft.client.render.entity.model.CompositeEntityModel;
-import net.minecraft.util.math.MathHelper;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.model.geom.PartPose;
+import net.minecraft.client.model.geom.builders.CubeDeformation;
+import net.minecraft.client.model.geom.builders.CubeListBuilder;
+import net.minecraft.client.model.geom.builders.LayerDefinition;
+import net.minecraft.client.model.geom.builders.MeshDefinition;
+import net.minecraft.client.model.geom.builders.PartDefinition;
+import net.minecraft.util.Mth;
 
 @Environment(EnvType.CLIENT)
-public class BeethuutModel<T extends BeethuutEntity> extends CompositeEntityModel<T> {
+public class BeethuutModel<T extends BeethuutEntity> extends ListModel<T> {
     private final ModelPart body;
     private final ModelPart rightLeg;
     private final ModelPart leftLeg;
@@ -27,41 +33,41 @@ public class BeethuutModel<T extends BeethuutEntity> extends CompositeEntityMode
         this.leftWing = body.getChild("leftWing");
     }
 
-    public static TexturedModelData getTexturedModelData() {
-        ModelData modelData = new ModelData();
-        ModelPartData modelPartData = modelData.getRoot();
-        ModelPartData body = modelPartData.addChild("body", ModelPartBuilder.create().uv(0, 0).cuboid(-4.0F, -10.0F, -4.0F, 8.0F, 12.0F, 8.0F, new Dilation(0.0F))
-                .uv(24, 0).cuboid(-4.0F, -5.0F, -6.0F, 8.0F, 2.0F, 2.0F, new Dilation(0.0F))
-                .uv(0, 0).cuboid(0.0F, 1.0F, 3.0F, 0.0F, 2.0F, 2.0F, new Dilation(0.0F)), ModelTransform.pivot(0.0F, 20.0F, 0.0F));
+    public static LayerDefinition getTexturedModelData() {
+        MeshDefinition modelData = new MeshDefinition();
+        PartDefinition modelPartData = modelData.getRoot();
+        PartDefinition body = modelPartData.addOrReplaceChild("body", CubeListBuilder.create().texOffs(0, 0).addBox(-4.0F, -10.0F, -4.0F, 8.0F, 12.0F, 8.0F, new CubeDeformation(0.0F))
+                .texOffs(24, 0).addBox(-4.0F, -5.0F, -6.0F, 8.0F, 2.0F, 2.0F, new CubeDeformation(0.0F))
+                .texOffs(0, 0).addBox(0.0F, 1.0F, 3.0F, 0.0F, 2.0F, 2.0F, new CubeDeformation(0.0F)), PartPose.offset(0.0F, 20.0F, 0.0F));
 
-        ModelPartData rightLeg = body.addChild("rightLeg", ModelPartBuilder.create().uv(24, 4).mirrored().cuboid(-1.5F, 0.0F, -2.0F, 3.0F, 2.0F, 2.0F, new Dilation(0.0F)).mirrored(false), ModelTransform.pivot(2.5F, 2.0F, 1.0F));
+        PartDefinition rightLeg = body.addOrReplaceChild("rightLeg", CubeListBuilder.create().texOffs(24, 4).mirror().addBox(-1.5F, 0.0F, -2.0F, 3.0F, 2.0F, 2.0F, new CubeDeformation(0.0F)).mirror(false), PartPose.offset(2.5F, 2.0F, 1.0F));
 
-        ModelPartData leftLeg = body.addChild("leftLeg", ModelPartBuilder.create().uv(24, 4).cuboid(-1.5F, 0.0F, -2.0F, 3.0F, 2.0F, 2.0F, new Dilation(0.0F)), ModelTransform.pivot(-2.5F, 2.0F, 1.0F));
+        PartDefinition leftLeg = body.addOrReplaceChild("leftLeg", CubeListBuilder.create().texOffs(24, 4).addBox(-1.5F, 0.0F, -2.0F, 3.0F, 2.0F, 2.0F, new CubeDeformation(0.0F)), PartPose.offset(-2.5F, 2.0F, 1.0F));
 
-        ModelPartData crest = body.addChild("crest", ModelPartBuilder.create().uv(0, 12).mirrored().cuboid(0.0F, -5.0F, -4.0F, 0.0F, 6.0F, 8.0F, new Dilation(0.0F)).mirrored(false), ModelTransform.pivot(0.0F, -10.0F, 0.0F));
+        PartDefinition crest = body.addOrReplaceChild("crest", CubeListBuilder.create().texOffs(0, 12).mirror().addBox(0.0F, -5.0F, -4.0F, 0.0F, 6.0F, 8.0F, new CubeDeformation(0.0F)).mirror(false), PartPose.offset(0.0F, -10.0F, 0.0F));
 
-        ModelPartData cube_r1 = crest.addChild("cube_r1", ModelPartBuilder.create().uv(0, 12).cuboid(0.0F, -15.0F, -4.0F, 0.0F, 6.0F, 8.0F, new Dilation(0.0F)), ModelTransform.of(0.0F, 10.0F, 0.0F, 0.0F, 1.5708F, 0.0F));
+        PartDefinition cube_r1 = crest.addOrReplaceChild("cube_r1", CubeListBuilder.create().texOffs(0, 12).addBox(0.0F, -15.0F, -4.0F, 0.0F, 6.0F, 8.0F, new CubeDeformation(0.0F)), PartPose.offsetAndRotation(0.0F, 10.0F, 0.0F, 0.0F, 1.5708F, 0.0F));
 
-        ModelPartData rightWing = body.addChild("rightWing", ModelPartBuilder.create().uv(0, 21).mirrored().cuboid(0.0F, 0.0F, -1.0F, 0.0F, 5.0F, 5.0F, new Dilation(0.0F)).mirrored(false), ModelTransform.of(4.0F, -3.0F, -1.0F, 0.0F, 0.0F, -0.3927F));
+        PartDefinition rightWing = body.addOrReplaceChild("rightWing", CubeListBuilder.create().texOffs(0, 21).mirror().addBox(0.0F, 0.0F, -1.0F, 0.0F, 5.0F, 5.0F, new CubeDeformation(0.0F)).mirror(false), PartPose.offsetAndRotation(4.0F, -3.0F, -1.0F, 0.0F, 0.0F, -0.3927F));
 
-        ModelPartData leftWing = body.addChild("leftWing", ModelPartBuilder.create().uv(0, 21).cuboid(0.0F, 0.0F, -1.0F, 0.0F, 5.0F, 5.0F, new Dilation(0.0F)), ModelTransform.of(-4.0F, -3.0F, -1.0F, 0.0F, 0.0F, 0.3927F));
-        return TexturedModelData.of(modelData, 64, 64);
+        PartDefinition leftWing = body.addOrReplaceChild("leftWing", CubeListBuilder.create().texOffs(0, 21).addBox(0.0F, 0.0F, -1.0F, 0.0F, 5.0F, 5.0F, new CubeDeformation(0.0F)), PartPose.offsetAndRotation(-4.0F, -3.0F, -1.0F, 0.0F, 0.0F, 0.3927F));
+        return LayerDefinition.create(modelData, 64, 64);
     }
 
     @Override
-    public Iterable<ModelPart> getParts() {
+    public Iterable<ModelPart> parts() {
         return ImmutableList.of(this.body);
     }
 
     @Override
-    public void setAngles(T fungus, float limbAngle, float limbDistance, float animationProgress, float headYaw, float headPitch) {
-        this.rightLeg.pitch = MathHelper.cos(limbAngle * 0.6662F) * 1.4F * limbDistance * 0.5F;
-        this.leftLeg.pitch = MathHelper.cos(limbAngle * 0.6662F + 3.1415927F) * 1.4F * limbDistance * 0.5F;
+    public void setupAnim(T fungus, float limbAngle, float limbDistance, float animationProgress, float headYaw, float headPitch) {
+        this.rightLeg.xRot = Mth.cos(limbAngle * 0.6662F) * 1.4F * limbDistance * 0.5F;
+        this.leftLeg.xRot = Mth.cos(limbAngle * 0.6662F + 3.1415927F) * 1.4F * limbDistance * 0.5F;
 
-        this.leftWing.roll = 0.3927F+ MathHelper.cos(limbAngle * 0.6662F + 3.1415927F) * 1.4F * limbDistance * 0.5F;
-        this.rightWing.roll =-0.3927F -MathHelper.cos(limbAngle * 0.6662F + 3.1415927F) * 1.4F * limbDistance * 0.5F;
+        this.leftWing.zRot = 0.3927F+ Mth.cos(limbAngle * 0.6662F + 3.1415927F) * 1.4F * limbDistance * 0.5F;
+        this.rightWing.zRot =-0.3927F -Mth.cos(limbAngle * 0.6662F + 3.1415927F) * 1.4F * limbDistance * 0.5F;
 
-        this.body.roll =  MathHelper.cos(limbAngle * 0.6662F + 3.1415927F) * 1.4F * limbDistance * 0.3F;
+        this.body.zRot =  Mth.cos(limbAngle * 0.6662F + 3.1415927F) * 1.4F * limbDistance * 0.3F;
     }
 
 }

@@ -1,40 +1,40 @@
 package net.farmz.compat;
 
 import net.farmz.init.CompatInit;
-import net.minecraft.block.AbstractBlock;
-import net.minecraft.block.Block;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.Fertilizable;
-import net.minecraft.item.ItemConvertible;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.state.property.IntProperty;
-import net.minecraft.state.property.Properties;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.random.Random;
-import net.minecraft.util.shape.VoxelShape;
-import net.minecraft.world.World;
-import net.minecraft.world.WorldAccess;
-import net.minecraft.world.WorldView;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.ItemLike;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.BonemealableBlock;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.IntegerProperty;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import net.satisfy.farm_and_charm.core.block.crops.ClimbingCropBlock;
 import org.jetbrains.annotations.NotNull;
 
-public class GoldenTomatoCropHeadBlock extends ClimbingCropBlock implements Fertilizable {
+public class GoldenTomatoCropHeadBlock extends ClimbingCropBlock implements BonemealableBlock {
 
-    private static final VoxelShape SHAPE = Block.createCuboidShape(1.0, 0.0, 1.0, 15.0, 16.0, 15.0);
-    public static final IntProperty AGE = Properties.AGE_1;
+    private static final VoxelShape SHAPE = Block.box(1.0, 0.0, 1.0, 15.0, 16.0, 15.0);
+    public static final IntegerProperty AGE = BlockStateProperties.AGE_1;
 
-    public GoldenTomatoCropHeadBlock(AbstractBlock.Settings properties) {
+    public GoldenTomatoCropHeadBlock(BlockBehaviour.Properties properties) {
         super(properties, SHAPE);
-        this.setDefaultState(this.getDefaultState().with(SUPPORTED, false));
+        this.registerDefaultState(this.defaultBlockState().setValue(SUPPORTED, false));
     }
 
-    public static Block create(AbstractBlock.Settings settings) {
+    public static Block create(BlockBehaviour.Properties settings) {
         return new GoldenTomatoCropHeadBlock(settings);
     }
 
     @Override
-    protected IntProperty getAgeProperty() {
+    protected IntegerProperty getAgeProperty() {
         return AGE;
     }
 
@@ -44,51 +44,51 @@ public class GoldenTomatoCropHeadBlock extends ClimbingCropBlock implements Fert
     }
 
     @Override
-    public boolean canPlaceAt(BlockState state, WorldView level, BlockPos pos) {
-        BlockState below = level.getBlockState(pos.down());
-        return !(below.getBlock() instanceof GoldenTomatoCropHeadBlock) && !(below.getBlock() instanceof GoldenTomatoCropBodyBlock) && super.canPlaceAt(state, level, pos);
+    public boolean canSurvive(BlockState state, LevelReader level, BlockPos pos) {
+        BlockState below = level.getBlockState(pos.below());
+        return !(below.getBlock() instanceof GoldenTomatoCropHeadBlock) && !(below.getBlock() instanceof GoldenTomatoCropBodyBlock) && super.canSurvive(state, level, pos);
     }
 
     @Override
-    protected ItemConvertible getRipeItem() {
+    protected ItemLike getRipeItem() {
         return CompatInit.GOLDEN_TOMATO;
     }
 
     @Override
-    protected ItemConvertible getRottenItem() {
+    protected ItemLike getRottenItem() {
         return CompatInit.GOLDEN_TOMATO;
     }
 
     @Override
-    public void scheduledTick(BlockState state, ServerWorld level, BlockPos pos, Random random) {
-        super.scheduledTick(state, level, pos, random);
+    public void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+        super.tick(state, level, pos, random);
     }
 
     @Override
-    public boolean hasRandomTicks(BlockState state) {
+    public boolean isRandomlyTicking(BlockState state) {
         return false;
     }
 
     @Override
-    public void randomTick(BlockState state, ServerWorld level, BlockPos pos, Random random) {
+    public void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
     }
 
     @Override
-    public void grow(ServerWorld level, Random random, BlockPos pos, BlockState state) {
+    public void performBonemeal(ServerLevel level, RandomSource random, BlockPos pos, BlockState state) {
     }
 
     @Override
-    public @NotNull BlockState getStateForNeighborUpdate(BlockState state, Direction dir, BlockState neighbor, WorldAccess level, BlockPos pos, BlockPos neighborPos) {
+    public @NotNull BlockState updateShape(BlockState state, Direction dir, BlockState neighbor, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
         return state;
     }
 
     @Override
-    public boolean isFertilizable(WorldView level, BlockPos pos, BlockState state) {
+    public boolean isValidBonemealTarget(LevelReader level, BlockPos pos, BlockState state) {
         return false;
     }
 
     @Override
-    public boolean canGrow(World level, Random random, BlockPos pos, BlockState state) {
+    public boolean isBonemealSuccess(Level level, RandomSource random, BlockPos pos, BlockState state) {
         return false;
     }
 

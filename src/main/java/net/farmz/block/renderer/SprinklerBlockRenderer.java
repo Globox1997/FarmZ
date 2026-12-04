@@ -1,75 +1,75 @@
 package net.farmz.block.renderer;
 
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.farmz.FarmMain;
 import net.farmz.block.SprinklerBlock;
 import net.farmz.block.entity.SprinklerBlockEntity;
 import net.farmz.init.RenderInit;
-import net.minecraft.client.color.world.BiomeColors;
-import net.minecraft.client.model.Dilation;
-import net.minecraft.client.model.ModelData;
-import net.minecraft.client.model.ModelPart;
-import net.minecraft.client.model.ModelPartBuilder;
-import net.minecraft.client.model.ModelPartData;
-import net.minecraft.client.model.ModelTransform;
-import net.minecraft.client.model.TexturedModelData;
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.render.VertexConsumer;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.render.block.entity.BlockEntityRenderer;
-import net.minecraft.client.render.block.entity.BlockEntityRendererFactory;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.math.MathHelper;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.model.geom.PartPose;
+import net.minecraft.client.model.geom.builders.CubeDeformation;
+import net.minecraft.client.model.geom.builders.CubeListBuilder;
+import net.minecraft.client.model.geom.builders.LayerDefinition;
+import net.minecraft.client.model.geom.builders.MeshDefinition;
+import net.minecraft.client.model.geom.builders.PartDefinition;
+import net.minecraft.client.renderer.BiomeColors;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
 
 @Environment(EnvType.CLIENT)
 public class SprinklerBlockRenderer implements BlockEntityRenderer<SprinklerBlockEntity> {
 
-    private static final Identifier TEXTURE = FarmMain.identifierOf("textures/entity/sprinkler.png");
+    private static final ResourceLocation TEXTURE = FarmMain.identifierOf("textures/entity/sprinkler.png");
 
     private final ModelPart moveable;
     private final ModelPart box;
     private final ModelPart water;
 
-    public SprinklerBlockRenderer(BlockEntityRendererFactory.Context ctx) {
-        ModelPart modelPart = ctx.getLayerModelPart(RenderInit.SPRINKLER_LAYER);
+    public SprinklerBlockRenderer(BlockEntityRendererProvider.Context ctx) {
+        ModelPart modelPart = ctx.bakeLayer(RenderInit.SPRINKLER_LAYER);
         this.moveable = modelPart.getChild("moveable");
         this.box = modelPart.getChild("box");
         this.water = modelPart.getChild("water");
     }
 
-    public static TexturedModelData getTexturedModelData() {
-        ModelData modelData = new ModelData();
-        ModelPartData modelPartData = modelData.getRoot();
-        modelPartData.addChild("moveable",
-                ModelPartBuilder.create().uv(0, 47).cuboid(-1.0F, -7.0F, -1.0F, 2.0F, 12.0F, 2.0F, new Dilation(0.0F)).uv(43, 11).cuboid(-1.0F, 5.0F, -7.0F, 2.0F, 2.0F, 14.0F, new Dilation(0.0F))
-                        .uv(22, 47).cuboid(-2.0F, 4.0F, -9.0F, 4.0F, 4.0F, 2.0F, new Dilation(0.1F)).uv(9, 47).cuboid(-2.0F, 4.0F, 7.0F, 4.0F, 4.0F, 2.0F, new Dilation(0.1F)).uv(43, 0)
-                        .cuboid(7.0F, 4.0F, -2.0F, 2.0F, 4.0F, 4.0F, new Dilation(0.1F)).uv(0, 0).cuboid(-9.0F, 4.0F, -2.0F, 2.0F, 4.0F, 4.0F, new Dilation(0.1F)).uv(37, 28)
-                        .cuboid(-7.0F, 5.0F, -1.0F, 15.0F, 2.0F, 2.0F, new Dilation(0.0F)),
-                ModelTransform.pivot(0.0F, 16.0F, 0.0F));
+    public static LayerDefinition getTexturedModelData() {
+        MeshDefinition modelData = new MeshDefinition();
+        PartDefinition modelPartData = modelData.getRoot();
+        modelPartData.addOrReplaceChild("moveable",
+                CubeListBuilder.create().texOffs(0, 47).addBox(-1.0F, -7.0F, -1.0F, 2.0F, 12.0F, 2.0F, new CubeDeformation(0.0F)).texOffs(43, 11).addBox(-1.0F, 5.0F, -7.0F, 2.0F, 2.0F, 14.0F, new CubeDeformation(0.0F))
+                        .texOffs(22, 47).addBox(-2.0F, 4.0F, -9.0F, 4.0F, 4.0F, 2.0F, new CubeDeformation(0.1F)).texOffs(9, 47).addBox(-2.0F, 4.0F, 7.0F, 4.0F, 4.0F, 2.0F, new CubeDeformation(0.1F)).texOffs(43, 0)
+                        .addBox(7.0F, 4.0F, -2.0F, 2.0F, 4.0F, 4.0F, new CubeDeformation(0.1F)).texOffs(0, 0).addBox(-9.0F, 4.0F, -2.0F, 2.0F, 4.0F, 4.0F, new CubeDeformation(0.1F)).texOffs(37, 28)
+                        .addBox(-7.0F, 5.0F, -1.0F, 15.0F, 2.0F, 2.0F, new CubeDeformation(0.0F)),
+                PartPose.offset(0.0F, 16.0F, 0.0F));
 
-        modelPartData.addChild("water", ModelPartBuilder.create().uv(37, 35).cuboid(-6.0F, -8.0F, -6.0F, 12.0F, 1.0F, 12.0F, new Dilation(0.0F)), ModelTransform.pivot(0.0F, 25.0F, 0.0F));
-        modelPartData.addChild("box", ModelPartBuilder.create().uv(0, 0).cuboid(-7.0F, -16.0F, -7.0F, 14.0F, 10.0F, 14.0F, new Dilation(0.0F)).uv(0, 25).cuboid(-6.0F, -15.0F, -6.0F, 12.0F, 9.0F,
-                12.0F, new Dilation(0.0F)), ModelTransform.pivot(0.0F, 24.0F, 0.0F));
-        return TexturedModelData.of(modelData, 128, 128);
+        modelPartData.addOrReplaceChild("water", CubeListBuilder.create().texOffs(37, 35).addBox(-6.0F, -8.0F, -6.0F, 12.0F, 1.0F, 12.0F, new CubeDeformation(0.0F)), PartPose.offset(0.0F, 25.0F, 0.0F));
+        modelPartData.addOrReplaceChild("box", CubeListBuilder.create().texOffs(0, 0).addBox(-7.0F, -16.0F, -7.0F, 14.0F, 10.0F, 14.0F, new CubeDeformation(0.0F)).texOffs(0, 25).addBox(-6.0F, -15.0F, -6.0F, 12.0F, 9.0F,
+                12.0F, new CubeDeformation(0.0F)), PartPose.offset(0.0F, 24.0F, 0.0F));
+        return LayerDefinition.create(modelData, 128, 128);
     }
 
     @Override
-    public void render(SprinklerBlockEntity entity, float tickDelta, MatrixStack matrices, VertexConsumerProvider vertexConsumerProvider, int light, int overlay) {
-        matrices.push();
+    public void render(SprinklerBlockEntity entity, float tickDelta, PoseStack matrices, MultiBufferSource vertexConsumerProvider, int light, int overlay) {
+        matrices.pushPose();
 
-        VertexConsumer vertexConsumer = vertexConsumerProvider.getBuffer(RenderLayer.getEntityCutoutNoCull(TEXTURE));
+        VertexConsumer vertexConsumer = vertexConsumerProvider.getBuffer(RenderType.entityCutoutNoCull(TEXTURE));
         matrices.translate(0.5D, -0.5D, 0.5D);
         box.render(matrices, vertexConsumer, light, overlay);
-        moveable.yaw = (float) MathHelper.lerp(tickDelta, entity.getLastRotation(), entity.getRotation());
+        moveable.yRot = (float) Mth.lerp(tickDelta, entity.getLastRotation(), entity.getRotation());
         moveable.render(matrices, vertexConsumer, light, overlay);
 
-        if (entity.getWorld() != null && entity.getWorld().getBlockState(entity.getPos()).contains(SprinklerBlock.WATER) && entity.getWorld().getBlockState(entity.getPos()).get(SprinklerBlock.WATER)) {
-            int i = entity.getWorld() != null ? BiomeColors.getWaterColor(entity.getWorld(), entity.getPos()) : -1;
+        if (entity.getLevel() != null && entity.getLevel().getBlockState(entity.getBlockPos()).hasProperty(SprinklerBlock.WATER) && entity.getLevel().getBlockState(entity.getBlockPos()).getValue(SprinklerBlock.WATER)) {
+            int i = entity.getLevel() != null ? BiomeColors.getAverageWaterColor(entity.getLevel(), entity.getBlockPos()) : -1;
             water.render(matrices, vertexConsumer, light, overlay, i);
         }
 
-        matrices.pop();
+        matrices.popPose();
     }
 }

@@ -6,16 +6,15 @@ import net.farmz.data.BiomeGrowthLoader;
 import net.farmz.data.CropGrowthLoader;
 import net.farmz.init.AttachmentInit;
 import net.farmz.init.ConfigInit;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.Blocks;
-import net.minecraft.block.CropBlock;
-import net.minecraft.block.FarmlandBlock;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.world.GameRules;
-import net.minecraft.world.chunk.WorldChunk;
-
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CropBlock;
+import net.minecraft.world.level.block.FarmBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -29,14 +28,14 @@ public class CropGrowthUtil {
     }
 
     public static boolean isGrowingTimedCrop(BlockState state) {
-        return state.getBlock() instanceof CropBlock cropBlock && !cropBlock.isMature(state) && getGrowthTicks(state) > 0;
+        return state.getBlock() instanceof CropBlock cropBlock && !cropBlock.isMaxAge(state) && getGrowthTicks(state) > 0;
     }
 
-    public static int getGrowthStages(ServerWorld world, BlockPos pos, BlockState state, CropBlock cropBlock) {
-        long time = world.getTime();
+    public static int getGrowthStages(ServerLevel world, BlockPos pos, BlockState state, CropBlock cropBlock) {
+        long time = world.getGameTime();
         Long lastGrowthTime = getLastGrowthTime(world, pos);
         float multiplier = getGrowthMultiplier(world, pos, state);
-        if (lastGrowthTime == null || multiplier <= 0.0F || world.getGameRules().getInt(GameRules.RANDOM_TICK_SPEED) <= 0 || world.getBaseLightLevel(pos, 0) < 9) {
+        if (lastGrowthTime == null || multiplier <= 0.0F || world.getGameRules().getInt(GameRules.RULE_RANDOMTICKING) <= 0 || world.getRawBrightness(pos, 0) < 9) {
             setLastGrowthTime(world, pos, time);
             return 0;
         }
@@ -54,7 +53,7 @@ public class CropGrowthUtil {
             if (SeasonsCompat.canGrow(world, pos, state)) {
                 grownStages++;
             }
-            if (!world.getBlockState(pos).isOf(state.getBlock())) {
+            if (!world.getBlockState(pos).is(state.getBlock())) {
                 return 0;
             }
         }
@@ -62,27 +61,27 @@ public class CropGrowthUtil {
         return grownStages;
     }
 
-    public static void scheduleGrowthTick(ServerWorld world, BlockPos pos, BlockState state) {
+    public static void scheduleGrowthTick(ServerLevel world, BlockPos pos, BlockState state) {
         if (state.getBlock() instanceof CropBlock cropBlock && getGrowthTicks(state) > 0) {
-            if (cropBlock.isMature(state)) {
+            if (cropBlock.isMaxAge(state)) {
                 removeLastGrowthTime(world, pos);
-            } else if (!world.getBlockTickScheduler().isQueued(pos, cropBlock)) {
-                long time = world.getTime();
+            } else if (!world.getBlockTicks().hasScheduledTick(pos, cropBlock)) {
+                long time = world.getGameTime();
                 Long lastGrowthTime = getLastGrowthTime(world, pos);
                 if (lastGrowthTime == null) {
                     lastGrowthTime = time;
                     setLastGrowthTime(world, pos, time);
                 }
                 int stageTicks = getStageTicks(state, cropBlock, getGrowthMultiplier(world, pos, state));
-                world.scheduleBlockTick(pos, cropBlock, (int) MathHelper.clamp(lastGrowthTime + stageTicks - time, 1L, stageTicks));
+                world.scheduleTick(pos, cropBlock, (int) Mth.clamp(lastGrowthTime + stageTicks - time, 1L, stageTicks));
             }
         }
     }
 
-    private static float getGrowthMultiplier(ServerWorld world, BlockPos pos, BlockState state) {
+    private static float getGrowthMultiplier(ServerLevel world, BlockPos pos, BlockState state) {
         float multiplier = SeasonsCompat.getGrowthMultiplier(world, pos, state) * FarmAndCharmCompat.getRainGrowthMultiplier(world, pos) * BiomeGrowthLoader.getGrowthMultiplier(world, pos, state);
-        BlockState soilState = world.getBlockState(pos.down());
-        if (soilState.isOf(Blocks.FARMLAND) && soilState.get(FarmlandBlock.MOISTURE) <= 0) {
+        BlockState soilState = world.getBlockState(pos.below());
+        if (soilState.is(Blocks.FARMLAND) && soilState.getValue(FarmBlock.MOISTURE) <= 0) {
             multiplier *= ConfigInit.CONFIG.dryFarmlandGrowthMultiplier;
         }
         return multiplier;
@@ -96,25 +95,25 @@ public class CropGrowthUtil {
         return stageTicks;
     }
 
-    private static Long getLastGrowthTime(ServerWorld world, BlockPos pos) {
-        Map<Long, Long> growthTimes = world.getWorldChunk(pos).getAttached(AttachmentInit.CROP_GROWTH_TIMES);
+    private static Long getLastGrowthTime(ServerLevel world, BlockPos pos) {
+        Map<Long, Long> growthTimes = world.getChunkAt(pos).getAttached(AttachmentInit.CROP_GROWTH_TIMES);
         return growthTimes != null ? growthTimes.get(pos.asLong()) : null;
     }
 
-    private static void setLastGrowthTime(ServerWorld world, BlockPos pos, long time) {
-        WorldChunk chunk = world.getWorldChunk(pos);
+    private static void setLastGrowthTime(ServerLevel world, BlockPos pos, long time) {
+        LevelChunk chunk = world.getChunkAt(pos);
         chunk.getAttachedOrCreate(AttachmentInit.CROP_GROWTH_TIMES, HashMap::new).put(pos.asLong(), time);
-        chunk.setNeedsSaving(true);
+        chunk.setUnsaved(true);
     }
 
-    public static void removeLastGrowthTime(ServerWorld world, BlockPos pos) {
-        WorldChunk chunk = world.getWorldChunk(pos);
+    public static void removeLastGrowthTime(ServerLevel world, BlockPos pos) {
+        LevelChunk chunk = world.getChunkAt(pos);
         Map<Long, Long> growthTimes = chunk.getAttached(AttachmentInit.CROP_GROWTH_TIMES);
         if (growthTimes != null && growthTimes.remove(pos.asLong()) != null) {
             if (growthTimes.isEmpty()) {
                 chunk.removeAttached(AttachmentInit.CROP_GROWTH_TIMES);
             }
-            chunk.setNeedsSaving(true);
+            chunk.setUnsaved(true);
         }
     }
 }

@@ -6,20 +6,20 @@ import net.farmz.FarmMain;
 import net.farmz.entity.BeethuutEntity;
 import net.farmz.entity.model.BeethuutModel;
 import net.farmz.init.RenderInit;
-import net.minecraft.client.render.entity.EntityRendererFactory;
-import net.minecraft.client.render.entity.MobEntityRenderer;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.entity.MobRenderer;
+import net.minecraft.resources.ResourceLocation;
 
 @Environment(EnvType.CLIENT)
-public class BeethuutRenderer extends MobEntityRenderer<BeethuutEntity, BeethuutModel<BeethuutEntity>> {
-    private static final Identifier TEXTURE = FarmMain.identifierOf("textures/entity/beethuut.png");
+public class BeethuutRenderer extends MobRenderer<BeethuutEntity, BeethuutModel<BeethuutEntity>> {
+    private static final ResourceLocation TEXTURE = FarmMain.identifierOf("textures/entity/beethuut.png");
 
-    public BeethuutRenderer(EntityRendererFactory.Context context) {
-        super(context, new BeethuutModel<>(context.getPart(RenderInit.BEETHUUT_LAYER)), 0.35F);
+    public BeethuutRenderer(EntityRendererProvider.Context context) {
+        super(context, new BeethuutModel<>(context.bakeLayer(RenderInit.BEETHUUT_LAYER)), 0.35F);
     }
 
     @Override
-    public Identifier getTexture(BeethuutEntity beethuutEntity) {
+    public ResourceLocation getTextureLocation(BeethuutEntity beethuutEntity) {
         return TEXTURE;
     }
 }

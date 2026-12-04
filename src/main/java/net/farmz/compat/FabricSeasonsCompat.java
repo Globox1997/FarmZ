@@ -3,15 +3,15 @@ package net.farmz.compat;
 import io.github.lucaargolo.seasons.FabricSeasons;
 import io.github.lucaargolo.seasons.utils.FertilizableUtil;
 import net.farmz.data.FarmLoader;
-import net.minecraft.block.BlockState;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.util.math.BlockPos;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.state.BlockState;
 
 public class FabricSeasonsCompat {
 
     private static boolean disabled = false;
 
-    public static float getGrowthMultiplier(ServerWorld world, BlockPos pos, BlockState state) {
+    public static float getGrowthMultiplier(ServerLevel world, BlockPos pos, BlockState state) {
         if (!disabled) {
             try {
                 if (!FabricSeasons.CONFIG.isSeasonMessingCrops()) {

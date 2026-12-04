@@ -5,17 +5,17 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.farmz.FarmMain;
 import net.farmz.block.SprinklerBlock;
 import net.farmz.util.GoldenCropUtil;
-import net.minecraft.block.Block;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.PlantBlock;
-import net.minecraft.block.SweetBerryBushBlock;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.item.ItemStack;
-import net.minecraft.registry.Registries;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.state.StateManager;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.World;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.BushBlock;
+import net.minecraft.world.level.block.SweetBerryBushBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
 import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -23,33 +23,33 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(SweetBerryBushBlock.class)
-public abstract class SweetBerryBushBlockMixin extends PlantBlock {
+public abstract class SweetBerryBushBlockMixin extends BushBlock {
 
-    public SweetBerryBushBlockMixin(Settings settings) {
+    public SweetBerryBushBlockMixin(Properties settings) {
         super(settings);
     }
 
-    @WrapOperation(method = "<init>", at = @At(value = "INVOKE", target = "Lnet/minecraft/block/SweetBerryBushBlock;setDefaultState(Lnet/minecraft/block/BlockState;)V"))
+    @WrapOperation(method = "<init>", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/block/SweetBerryBushBlock;registerDefaultState(Lnet/minecraft/world/level/block/state/BlockState;)V"))
     private void initMixin(SweetBerryBushBlock instance, BlockState blockState, Operation<Void> original) {
-        original.call(instance, blockState.withIfExists(SprinklerBlock.GOLDEN, false));
+        original.call(instance, blockState.trySetValue(SprinklerBlock.GOLDEN, false));
     }
 
-    @Inject(method = "appendProperties", at = @At("TAIL"))
-    private void appendPropertiesMixin(StateManager.Builder<Block, BlockState> builder, CallbackInfo info) {
+    @Inject(method = "createBlockStateDefinition", at = @At("TAIL"))
+    private void appendPropertiesMixin(StateDefinition.Builder<Block, BlockState> builder, CallbackInfo info) {
         builder.add(SprinklerBlock.GOLDEN);
     }
 
-    @WrapOperation(method = {"grow", "randomTick"}, at = @At(value = "INVOKE", target = "Lnet/minecraft/server/world/ServerWorld;setBlockState(Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/block/BlockState;I)Z"))
-    private boolean randomTickMixin(ServerWorld instance, BlockPos blockPos, BlockState state, int age, Operation<Boolean> original) {
-        if (state.get(SweetBerryBushBlock.AGE) == SweetBerryBushBlock.MAX_AGE && state.contains(SprinklerBlock.GOLDEN) && state.get(SprinklerBlock.GOLDEN)) {
-            return instance.setBlockState(blockPos, Registries.BLOCK.get(FarmMain.identifierOf("glistering_" + Registries.BLOCK.getId(state.getBlock()).getPath())).getDefaultState(), Block.NOTIFY_LISTENERS);
+    @WrapOperation(method = {"performBonemeal", "randomTick"}, at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerLevel;setBlock(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;I)Z"))
+    private boolean randomTickMixin(ServerLevel instance, BlockPos blockPos, BlockState state, int age, Operation<Boolean> original) {
+        if (state.getValue(SweetBerryBushBlock.AGE) == SweetBerryBushBlock.MAX_AGE && state.hasProperty(SprinklerBlock.GOLDEN) && state.getValue(SprinklerBlock.GOLDEN)) {
+            return instance.setBlock(blockPos, BuiltInRegistries.BLOCK.get(FarmMain.identifierOf("glistering_" + BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath())).defaultBlockState(), Block.UPDATE_CLIENTS);
         }
         return original.call(instance, blockPos, state, age);
     }
 
     @Override
-    public void onPlaced(World world, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack itemStack) {
-        super.onPlaced(world, pos, state, placer, itemStack);
+    public void setPlacedBy(Level world, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack itemStack) {
+        super.setPlacedBy(world, pos, state, placer, itemStack);
 
         GoldenCropUtil.setGoldenBlockState(world, pos, state, placer);
     }

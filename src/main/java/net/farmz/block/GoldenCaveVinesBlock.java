@@ -2,105 +2,108 @@ package net.farmz.block;
 
 import net.farmz.init.BlockInit;
 import net.farmz.init.ItemInit;
-import net.minecraft.block.*;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.ItemStack;
-import net.minecraft.registry.Registries;
-import net.minecraft.registry.tag.BlockTags;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvents;
-import net.minecraft.state.StateManager;
-import net.minecraft.state.property.IntProperty;
-import net.minecraft.state.property.Properties;
-import net.minecraft.util.ActionResult;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.random.Random;
-import net.minecraft.world.World;
-import net.minecraft.world.WorldAccess;
-import net.minecraft.world.WorldView;
-import net.minecraft.world.event.GameEvent;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CaveVines;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.IntegerProperty;
+import net.minecraft.world.level.gameevent.GameEvent;
+import net.minecraft.world.phys.BlockHitResult;
 
 public class GoldenCaveVinesBlock extends Block {
 
-    public static final IntProperty AGE = Properties.AGE_25;
+    public static final IntegerProperty AGE = BlockStateProperties.AGE_25;
 
-    public GoldenCaveVinesBlock(Settings settings) {
+    public GoldenCaveVinesBlock(Properties settings) {
         super(settings);
-        this.setDefaultState(this.stateManager.getDefaultState().with(AGE, 0));
+        this.registerDefaultState(this.stateDefinition.any().setValue(AGE, 0));
     }
 
     @Override
-    protected void appendProperties(StateManager.Builder<Block, BlockState> builder) {
+    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         builder.add(AGE);
     }
 
     @Override
-    protected ActionResult onUse(BlockState state, World world, BlockPos pos, PlayerEntity player, BlockHitResult hit) {
-        Block.dropStack(world, pos, new ItemStack(ItemInit.GLISTERING_GLOW_BERRIES, 1));
+    protected InteractionResult useWithoutItem(BlockState state, Level world, BlockPos pos, Player player, BlockHitResult hit) {
+        Block.popResource(world, pos, new ItemStack(ItemInit.GLISTERING_GLOW_BERRIES, 1));
 
-        float f = MathHelper.nextBetween(world.getRandom(), 0.8F, 1.2F);
-        world.playSound(null, pos, SoundEvents.BLOCK_CAVE_VINES_PICK_BERRIES, SoundCategory.BLOCKS, 1.0F, f);
-        BlockState blockState = Registries.BLOCK.get(Identifier.ofVanilla(Registries.BLOCK.getId(state.getBlock()).getPath().replace("glistering_", ""))).getDefaultState().with(CaveVines.BERRIES, false).withIfExists(SprinklerBlock.GOLDEN, true);
-        world.setBlockState(pos, blockState, Block.NOTIFY_LISTENERS);
-        world.emitGameEvent(GameEvent.BLOCK_CHANGE, pos, GameEvent.Emitter.of(player, blockState));
-        return ActionResult.success(world.isClient());
+        float f = Mth.randomBetween(world.getRandom(), 0.8F, 1.2F);
+        world.playSound(null, pos, SoundEvents.CAVE_VINES_PICK_BERRIES, SoundSource.BLOCKS, 1.0F, f);
+        BlockState blockState = BuiltInRegistries.BLOCK.get(ResourceLocation.withDefaultNamespace(BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath().replace("glistering_", ""))).defaultBlockState().setValue(CaveVines.BERRIES, false).trySetValue(SprinklerBlock.GOLDEN, true);
+        world.setBlock(pos, blockState, Block.UPDATE_CLIENTS);
+        world.gameEvent(GameEvent.BLOCK_CHANGE, pos, GameEvent.Context.of(player, blockState));
+        return InteractionResult.sidedSuccess(world.isClientSide());
     }
 
     @Override
-    public ItemStack getPickStack(WorldView world, BlockPos pos, BlockState state) {
+    public ItemStack getCloneItemStack(LevelReader world, BlockPos pos, BlockState state) {
         if (ItemInit.GOLDEN_CROP_ITEMS.containsKey(state.getBlock())) {
             return new ItemStack(ItemInit.GOLDEN_CROP_ITEMS.get(state.getBlock()));
         }
-        return super.getPickStack(world, pos, state);
+        return super.getCloneItemStack(world, pos, state);
     }
 
     @Override
-    protected boolean hasRandomTicks(BlockState state) {
-        if (state.isOf(BlockInit.GLISTERING_CAVE_VINES) && state.get(AGE) < 25) {
+    protected boolean isRandomlyTicking(BlockState state) {
+        if (state.is(BlockInit.GLISTERING_CAVE_VINES) && state.getValue(AGE) < 25) {
             return true;
         }
         return false;
     }
 
     @Override
-    protected void randomTick(BlockState state, ServerWorld world, BlockPos pos, Random random) {
+    protected void randomTick(BlockState state, ServerLevel world, BlockPos pos, RandomSource random) {
         if (random.nextDouble() < 0.11f) {
-            BlockPos blockPos = pos.offset(Direction.DOWN);
+            BlockPos blockPos = pos.relative(Direction.DOWN);
             if (world.getBlockState(blockPos).isAir()) {
-                int age = Math.min(state.get(AGE) + random.nextInt(2) + 1, 25);
+                int age = Math.min(state.getValue(AGE) + random.nextInt(2) + 1, 25);
                 if (random.nextDouble() < 0.11f) {
-                    world.setBlockState(blockPos, state.with(AGE, age));
+                    world.setBlockAndUpdate(blockPos, state.setValue(AGE, age));
                 } else {
-                    world.setBlockState(blockPos, Blocks.CAVE_VINES.getDefaultState().with(AGE, age).with(SprinklerBlock.GOLDEN, true));
+                    world.setBlockAndUpdate(blockPos, Blocks.CAVE_VINES.defaultBlockState().setValue(AGE, age).setValue(SprinklerBlock.GOLDEN, true));
                 }
-                world.setBlockState(pos, BlockInit.GLISTERING_CAVE_VINES_PLANT.getDefaultState().with(AGE, state.get(AGE)));
+                world.setBlockAndUpdate(pos, BlockInit.GLISTERING_CAVE_VINES_PLANT.defaultBlockState().setValue(AGE, state.getValue(AGE)));
             }
         }
     }
 
     @Override
-    protected boolean canPlaceAt(BlockState state, WorldView world, BlockPos pos) {
-        BlockPos blockPos = pos.offset(Direction.UP);
+    protected boolean canSurvive(BlockState state, LevelReader world, BlockPos pos) {
+        BlockPos blockPos = pos.relative(Direction.UP);
         BlockState blockState = world.getBlockState(blockPos);
-        return blockState.isOf(Blocks.CAVE_VINES) || blockState.isOf(Blocks.CAVE_VINES_PLANT) || blockState.isOf(BlockInit.GLISTERING_CAVE_VINES)
-                || blockState.isOf(BlockInit.GLISTERING_CAVE_VINES_PLANT) || blockState.isSideSolidFullSquare(world, blockPos, Direction.DOWN);
+        return blockState.is(Blocks.CAVE_VINES) || blockState.is(Blocks.CAVE_VINES_PLANT) || blockState.is(BlockInit.GLISTERING_CAVE_VINES)
+                || blockState.is(BlockInit.GLISTERING_CAVE_VINES_PLANT) || blockState.isFaceSturdy(world, blockPos, Direction.DOWN);
     }
 
     @Override
-    protected BlockState getStateForNeighborUpdate(BlockState state, Direction direction, BlockState neighborState, WorldAccess world, BlockPos pos, BlockPos neighborPos) {
-        if (direction == Direction.UP && !state.canPlaceAt(world, pos)) {
-            world.breakBlock(pos, true);
+    protected BlockState updateShape(BlockState state, Direction direction, BlockState neighborState, LevelAccessor world, BlockPos pos, BlockPos neighborPos) {
+        if (direction == Direction.UP && !state.canSurvive(world, pos)) {
+            world.destroyBlock(pos, true);
         }
-        if (direction == Direction.DOWN && state.isOf(BlockInit.GLISTERING_CAVE_VINES_PLANT) && !neighborState.isIn(BlockTags.CAVE_VINES)) {
-            return BlockInit.GLISTERING_CAVE_VINES.getDefaultState().with(AGE, state.get(AGE));
+        if (direction == Direction.DOWN && state.is(BlockInit.GLISTERING_CAVE_VINES_PLANT) && !neighborState.is(BlockTags.CAVE_VINES)) {
+            return BlockInit.GLISTERING_CAVE_VINES.defaultBlockState().setValue(AGE, state.getValue(AGE));
         }
 
-        return super.getStateForNeighborUpdate(state, direction, neighborState, world, pos, neighborPos);
+        return super.updateShape(state, direction, neighborState, world, pos, neighborPos);
     }
 
 }
