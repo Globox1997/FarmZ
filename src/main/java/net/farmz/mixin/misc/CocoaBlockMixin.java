@@ -42,7 +42,7 @@ public abstract class CocoaBlockMixin extends HorizontalDirectionalBlock{
     @WrapOperation(method = {"performBonemeal", "randomTick"}, at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerLevel;setBlock(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;I)Z"))
     private boolean randomTickMixin(ServerLevel instance, BlockPos blockPos, BlockState state, int age, Operation<Boolean> original) {
         if (state.getValue(CocoaBlock.AGE) == CocoaBlock.MAX_AGE && state.hasProperty(SprinklerBlock.GOLDEN) && state.getValue(SprinklerBlock.GOLDEN)) {
-            return instance.setBlock(blockPos, BuiltInRegistries.BLOCK.get(FarmMain.identifierOf("golden_" + BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath())).defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, state.getValue(HorizontalDirectionalBlock.FACING)), Block.UPDATE_CLIENTS);
+            return instance.setBlock(blockPos, BuiltInRegistries.BLOCK.getValue(FarmMain.identifierOf("golden_" + BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath())).defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, state.getValue(HorizontalDirectionalBlock.FACING)), Block.UPDATE_CLIENTS);
         }
         return original.call(instance, blockPos, state, age);
     }

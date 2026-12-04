@@ -1,7 +1,7 @@
 package net.farmz.block.renderer;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.math.Axis;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.farmz.FarmMain;
@@ -16,17 +16,26 @@ import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.client.renderer.BiomeColors;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
+import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
 
 @Environment(EnvType.CLIENT)
-public class SprinklerBlockRenderer implements BlockEntityRenderer<SprinklerBlockEntity> {
+public class SprinklerBlockRenderer implements BlockEntityRenderer<SprinklerBlockEntity, SprinklerBlockRenderer.SprinklerRenderState> {
 
-    private static final ResourceLocation TEXTURE = FarmMain.identifierOf("textures/entity/sprinkler.png");
+    private static final Identifier TEXTURE = FarmMain.identifierOf("textures/entity/sprinkler.png");
 
     private final ModelPart moveable;
     private final ModelPart box;
@@ -56,20 +65,52 @@ public class SprinklerBlockRenderer implements BlockEntityRenderer<SprinklerBloc
     }
 
     @Override
-    public void render(SprinklerBlockEntity entity, float tickDelta, PoseStack matrices, MultiBufferSource vertexConsumerProvider, int light, int overlay) {
+    public SprinklerRenderState createRenderState() {
+        return new SprinklerRenderState();
+    }
+
+    @Override
+    public void extractRenderState(SprinklerBlockEntity entity, SprinklerRenderState state, float tickDelta, Vec3 cameraPosition, ModelFeatureRenderer.@Nullable CrumblingOverlay breakProgress) {
+        BlockEntityRenderer.super.extractRenderState(entity, state, tickDelta, cameraPosition, breakProgress);
+        state.rotation = (float) Mth.lerp(tickDelta, entity.getLastRotation(), entity.getRotation());
+        state.water = false;
+        if (entity.getLevel() != null) {
+            BlockState blockState = entity.getLevel().getBlockState(entity.getBlockPos());
+            if (blockState.hasProperty(SprinklerBlock.WATER) && blockState.getValue(SprinklerBlock.WATER)) {
+                state.water = true;
+                state.waterColor = entity.getLevel() instanceof BlockAndTintGetter tintGetter ? BiomeColors.getAverageWaterColor(tintGetter, entity.getBlockPos()) : 3708358;
+            }
+        }
+    }
+
+    @Override
+    public void submit(SprinklerRenderState state, PoseStack matrices, SubmitNodeCollector collector, CameraRenderState camera) {
         matrices.pushPose();
 
-        VertexConsumer vertexConsumer = vertexConsumerProvider.getBuffer(RenderType.entityCutoutNoCull(TEXTURE));
+        RenderType renderType = RenderTypes.entityCutout(TEXTURE);
         matrices.translate(0.5D, -0.5D, 0.5D);
-        box.render(matrices, vertexConsumer, light, overlay);
-        moveable.yRot = (float) Mth.lerp(tickDelta, entity.getLastRotation(), entity.getRotation());
-        moveable.render(matrices, vertexConsumer, light, overlay);
+        submitPart(this.box, state, matrices, collector, renderType, -1);
 
-        if (entity.getLevel() != null && entity.getLevel().getBlockState(entity.getBlockPos()).hasProperty(SprinklerBlock.WATER) && entity.getLevel().getBlockState(entity.getBlockPos()).getValue(SprinklerBlock.WATER)) {
-            int i = entity.getLevel() != null ? BiomeColors.getAverageWaterColor(entity.getLevel(), entity.getBlockPos()) : -1;
-            water.render(matrices, vertexConsumer, light, overlay, i);
+        if (state.water) {
+            submitPart(this.water, state, matrices, collector, renderType, state.waterColor);
         }
 
+        matrices.rotate(Axis.YP.rotation(state.rotation));
+        submitPart(this.moveable, state, matrices, collector, renderType, -1);
+
         matrices.popPose();
+    }
+
+    private static void submitPart(ModelPart part, SprinklerRenderState state, PoseStack matrices, SubmitNodeCollector collector, RenderType renderType, int color) {
+        collector.submitModelPart(part, matrices, renderType, state.lightCoords, OverlayTexture.NO_OVERLAY, null, color);
+        if (state.breakProgress != null) {
+            collector.order(1).submitCrumblingOverlay(part, matrices, renderType, state.lightCoords, OverlayTexture.NO_OVERLAY, color, state.breakProgress);
+        }
+    }
+
+    public static class SprinklerRenderState extends BlockEntityRenderState {
+        public float rotation;
+        public boolean water;
+        public int waterColor;
     }
 }

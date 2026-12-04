@@ -1,21 +1,12 @@
 {
   "required": true,
   "package": "net.farmz.mixin",
-  "compatibilityLevel": "JAVA_21",
+  "compatibilityLevel": "JAVA_25",
   "plugin": "net.farmz.mixin.FarmMixinPlugin",
   "mixins": [
     "AbstractBlockStateMixin",
     "CropBlockMixin",
     "FarmlandBlockMixin",
-    "compat.BarleyCropBlockMixin",
-    "compat.ClimbingCropBlockMixin",
-    "compat.CornCropBlockMixin",
-    "compat.LettuceCropBlockMixin",
-    "compat.OatCropBlockMixin",
-    "compat.OnionCropBlockMixin",
-    "compat.StrawberryCropBlockMixin",
-    "compat.TomatoCropBodyBlockMixin",
-    "compat.TomatoCropHeadBlockMixin",
     "misc.AbstractPlantBlockMixin",
     "misc.AbstractPlantPartBlockMixin",
     "misc.AbstractPlantStemBlockMixin",
@@ -29,7 +20,8 @@
     "misc.SweetBerryBushBlockMixin"
   ],
   "client": [
-    "client.HeadFeatureRendererMixin"
+    "client.HeadFeatureRendererMixin",
+    "client.LivingEntityRendererMixin"
   ],
   "injectors": {
     "defaultRequire": 1

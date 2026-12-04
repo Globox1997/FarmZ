@@ -48,7 +48,7 @@ public abstract class CaveVinesHeadBlockMixin extends GrowingPlantHeadBlock {
     private void ageMixin(BlockState state, RandomSource random, CallbackInfoReturnable<BlockState> info) {
         if (state.hasProperty(SprinklerBlock.GOLDEN) && state.getValue(SprinklerBlock.GOLDEN) && random.nextFloat() < 0.11f) {
             int age = Math.min(state.getValue(AGE) + random.nextInt(2) + 1, 25);
-            info.setReturnValue(BuiltInRegistries.BLOCK.get(FarmMain.identifierOf("glistering_" + BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath())).defaultBlockState().setValue(GoldenCaveVinesBlock.AGE,age));
+            info.setReturnValue(BuiltInRegistries.BLOCK.getValue(FarmMain.identifierOf("glistering_" + BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath())).defaultBlockState().setValue(GoldenCaveVinesBlock.AGE,age));
         }
     }
 
@@ -60,7 +60,7 @@ public abstract class CaveVinesHeadBlockMixin extends GrowingPlantHeadBlock {
     @WrapOperation(method = "performBonemeal", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerLevel;setBlock(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;I)Z"))
     private boolean randomTickMixin(ServerLevel instance, BlockPos blockPos, BlockState state, int age, Operation<Boolean> original) {
         if (state.hasProperty(SprinklerBlock.GOLDEN) && state.getValue(SprinklerBlock.GOLDEN)) {
-            return instance.setBlock(blockPos, BuiltInRegistries.BLOCK.get(FarmMain.identifierOf("glistering_" + BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath())).defaultBlockState(), Block.UPDATE_CLIENTS);
+            return instance.setBlock(blockPos, BuiltInRegistries.BLOCK.getValue(FarmMain.identifierOf("glistering_" + BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath())).defaultBlockState(), Block.UPDATE_CLIENTS);
         }
         return original.call(instance, blockPos, state, age);
     }

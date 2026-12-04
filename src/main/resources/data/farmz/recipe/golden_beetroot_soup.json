@@ -2,27 +2,13 @@
   "type": "minecraft:crafting_shapeless",
   "category": "misc",
   "ingredients": [
-    {
-      "item": "minecraft:bowl"
-    },
-    {
-      "item": "farmz:golden_beetroot"
-    },
-    {
-      "item": "farmz:golden_beetroot"
-    },
-    {
-      "item": "farmz:golden_beetroot"
-    },
-    {
-      "item": "farmz:golden_beetroot"
-    },
-    {
-      "item": "farmz:golden_beetroot"
-    },
-    {
-      "item": "farmz:golden_beetroot"
-    }
+    "minecraft:bowl",
+    "farmz:golden_beetroot",
+    "farmz:golden_beetroot",
+    "farmz:golden_beetroot",
+    "farmz:golden_beetroot",
+    "farmz:golden_beetroot",
+    "farmz:golden_beetroot"
   ],
   "result": {
     "count": 1,

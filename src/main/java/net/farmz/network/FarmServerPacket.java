@@ -11,7 +11,7 @@ import java.util.HashMap;
 public class FarmServerPacket {
 
     public static void init() {
-        PayloadTypeRegistry.playS2C().register(GoldItemChancePacket.PACKET_ID, GoldItemChancePacket.PACKET_CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(GoldItemChancePacket.PACKET_ID, GoldItemChancePacket.PACKET_CODEC);
 
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> syncGoldItemChances(handler.getPlayer()));
     }

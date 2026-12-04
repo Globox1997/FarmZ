@@ -5,15 +5,15 @@ import net.farmz.init.BlockInit;
 import net.farmz.init.ParticleInit;
 import net.farmz.init.SoundInit;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.FarmBlock;
+import net.minecraft.world.level.block.FarmlandBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 
 public class SprinklerBlockEntity extends BlockEntity {
 
@@ -25,15 +25,24 @@ public class SprinklerBlockEntity extends BlockEntity {
     }
 
     @Override
-    protected void loadAdditional(CompoundTag nbt, HolderLookup.Provider registryLookup) {
-        super.loadAdditional(nbt, registryLookup);
-        this.rotation = nbt.getDouble("Rotation");
+    protected void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
+        this.rotation = input.getDoubleOr("Rotation", 0.0D);
     }
 
     @Override
-    protected void saveAdditional(CompoundTag nbt, HolderLookup.Provider registryLookup) {
-        super.saveAdditional(nbt, registryLookup);
-        nbt.putDouble("Rotation", this.rotation);
+    protected void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
+        output.putDouble("Rotation", this.rotation);
+    }
+
+    @Override
+    public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+        super.preRemoveSideEffects(pos, state);
+
+        if (this.getLevel() != null && !this.getLevel().isClientSide() && this.hasPowerAndWater(state)) {
+            sprinkle(this.getLevel(), pos, false);
+        }
     }
 
     public static void clientTick(Level world, BlockPos pos, BlockState state, SprinklerBlockEntity blockEntity) {
@@ -115,11 +124,11 @@ public class SprinklerBlockEntity extends BlockEntity {
                 }
                 BlockPos checkPos = pos.offset(u, -1, i);
                 BlockState state = world.getBlockState(checkPos);
-                if (state.getBlock() instanceof FarmBlock farmlandBlock) {
+                if (state.getBlock() instanceof FarmlandBlock farmlandBlock) {
                     if (sprinkle) {
-                        int moisture = world.getBlockState(checkPos).getValue(FarmBlock.MOISTURE);
+                        int moisture = world.getBlockState(checkPos).getValue(FarmlandBlock.MOISTURE);
                         if (moisture < 7 || !state.getValue(SprinklerBlock.SPRINKLED)) {
-                            state = state.setValue(FarmBlock.MOISTURE, Math.min(state.getValue(FarmBlock.MOISTURE) + 1, 7));
+                            state = state.setValue(FarmlandBlock.MOISTURE, Math.min(state.getValue(FarmlandBlock.MOISTURE) + 1, 7));
                             world.setBlock(checkPos, state.setValue(SprinklerBlock.SPRINKLED, sprinkle), Block.UPDATE_CLIENTS);
                         }
                     } else if (state.getValue(SprinklerBlock.SPRINKLED) && !isSprinkledByOther(world, checkPos, pos)) {

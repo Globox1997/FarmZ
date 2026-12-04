@@ -8,7 +8,6 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.context.UseOnContext;
@@ -16,7 +15,7 @@ import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.CropBlock;
-import net.minecraft.world.level.block.FarmBlock;
+import net.minecraft.world.level.block.FarmlandBlock;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -51,7 +50,7 @@ public class WateringCan extends Item {
                     if (!world.isClientSide()) {
                         context.getItemInHand().setDamageValue(0);
                     }
-                    return InteractionResult.sidedSuccess(world.isClientSide());
+                    return InteractionResult.SUCCESS;
                 }
             }
         }
@@ -59,7 +58,7 @@ public class WateringCan extends Item {
             return InteractionResult.CONSUME;
         }
 
-        if (!(world.getBlockState(context.getClickedPos()).getBlock() instanceof FarmBlock) && !(world.getBlockState(context.getClickedPos()).getBlock() instanceof CropBlock)) {
+        if (!(world.getBlockState(context.getClickedPos()).getBlock() instanceof FarmlandBlock) && !(world.getBlockState(context.getClickedPos()).getBlock() instanceof CropBlock)) {
             return InteractionResult.CONSUME;
         }
         BlockPos pos = context.getClickedPos();
@@ -73,8 +72,8 @@ public class WateringCan extends Item {
                 for (int u = -this.size; u <= this.size; u++) {
                     for (int y = -1; y <= 1; y++) {
                         BlockPos checkPos = pos.offset(u, y, i);
-                        if (world.getBlockState(checkPos).getBlock() instanceof FarmBlock) {
-                            world.setBlock(checkPos, world.getBlockState(checkPos).setValue(SprinklerBlock.WATERED, 7).setValue(FarmBlock.MOISTURE, 7), Block.UPDATE_CLIENTS);
+                        if (world.getBlockState(checkPos).getBlock() instanceof FarmlandBlock) {
+                            world.setBlock(checkPos, world.getBlockState(checkPos).setValue(SprinklerBlock.WATERED, 7).setValue(FarmlandBlock.MOISTURE, 7), Block.UPDATE_CLIENTS);
                         }
                     }
                 }
@@ -83,14 +82,14 @@ public class WateringCan extends Item {
             if (context.getItemInHand().getDamageValue() == context.getItemInHand().getMaxDamage() - 1) {
                 context.getItemInHand().setDamageValue(context.getItemInHand().getMaxDamage());
             } else {
-                context.getItemInHand().hurtAndBreak(1, player, LivingEntity.getSlotForHand(context.getHand()));
+                context.getItemInHand().hurtAndBreak(1, player, context.getHand());
             }
         } else {
             for (int i = -this.size; i <= this.size; i++) {
                 for (int u = -this.size; u <= this.size; u++) {
                     for (int y = -1; y <= 1; y++) {
                         BlockPos particlePos = pos.offset(u, y, i);
-                        if (world.getBlockState(particlePos).getBlock() instanceof FarmBlock) {
+                        if (world.getBlockState(particlePos).getBlock() instanceof FarmlandBlock) {
                             for (int o = 0; o < 9; o++) {
                                 world.addParticle(ParticleTypes.DRIPPING_WATER, particlePos.getX() + world.getRandom().nextFloat(), particlePos.getY() + 0.91, particlePos.getZ() + world.getRandom().nextFloat(), 0D, 0D, 0D);
                             }

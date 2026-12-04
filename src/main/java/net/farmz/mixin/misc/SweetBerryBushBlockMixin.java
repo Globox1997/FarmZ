@@ -12,7 +12,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.BushBlock;
+import net.minecraft.world.level.block.VegetationBlock;
 import net.minecraft.world.level.block.SweetBerryBushBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
@@ -23,7 +23,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(SweetBerryBushBlock.class)
-public abstract class SweetBerryBushBlockMixin extends BushBlock {
+public abstract class SweetBerryBushBlockMixin extends VegetationBlock {
 
     public SweetBerryBushBlockMixin(Properties settings) {
         super(settings);
@@ -42,7 +42,7 @@ public abstract class SweetBerryBushBlockMixin extends BushBlock {
     @WrapOperation(method = {"performBonemeal", "randomTick"}, at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerLevel;setBlock(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;I)Z"))
     private boolean randomTickMixin(ServerLevel instance, BlockPos blockPos, BlockState state, int age, Operation<Boolean> original) {
         if (state.getValue(SweetBerryBushBlock.AGE) == SweetBerryBushBlock.MAX_AGE && state.hasProperty(SprinklerBlock.GOLDEN) && state.getValue(SprinklerBlock.GOLDEN)) {
-            return instance.setBlock(blockPos, BuiltInRegistries.BLOCK.get(FarmMain.identifierOf("glistering_" + BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath())).defaultBlockState(), Block.UPDATE_CLIENTS);
+            return instance.setBlock(blockPos, BuiltInRegistries.BLOCK.getValue(FarmMain.identifierOf("glistering_" + BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath())).defaultBlockState(), Block.UPDATE_CLIENTS);
         }
         return original.call(instance, blockPos, state, age);
     }

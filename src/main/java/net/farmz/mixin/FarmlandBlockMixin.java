@@ -11,14 +11,14 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.FarmBlock;
+import net.minecraft.world.level.block.FarmlandBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.phys.BlockHitResult;
@@ -30,7 +30,7 @@ import org.spongepowered.asm.mixin.injection.ModifyConstant;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-@Mixin(FarmBlock.class)
+@Mixin(FarmlandBlock.class)
 public abstract class FarmlandBlockMixin extends Block {
 
     public FarmlandBlockMixin(Properties settings) {
@@ -68,8 +68,8 @@ public abstract class FarmlandBlockMixin extends Block {
         builder.add(SprinklerBlock.EGG);
     }
 
-    @WrapOperation(method = "<init>", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/block/FarmBlock;registerDefaultState(Lnet/minecraft/world/level/block/state/BlockState;)V"))
-    private void initMixin(FarmBlock instance, BlockState blockState, Operation<Void> original) {
+    @WrapOperation(method = "<init>", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/block/FarmlandBlock;registerDefaultState(Lnet/minecraft/world/level/block/state/BlockState;)V"))
+    private void initMixin(FarmlandBlock instance, BlockState blockState, Operation<Void> original) {
         original.call(instance, blockState.setValue(SprinklerBlock.SPRINKLED, false).setValue(SprinklerBlock.WATERED, 0).setValue(SprinklerBlock.EGG, false));
     }
 
@@ -88,7 +88,7 @@ public abstract class FarmlandBlockMixin extends Block {
     }
 
     @Override
-    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level world, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+    protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level world, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (player.getItemInHand(hand).is(Items.EGG) && !state.getValue(SprinklerBlock.EGG)) {
             if (!world.isClientSide()) {
                 world.setBlockAndUpdate(pos, state.setValue(SprinklerBlock.EGG, true));
@@ -96,7 +96,7 @@ public abstract class FarmlandBlockMixin extends Block {
             } else {
                 player.makeSound(SoundEvents.CHICKEN_EGG);
             }
-            return ItemInteractionResult.sidedSuccess(world.isClientSide());
+            return InteractionResult.SUCCESS;
         }
         return super.useItemOn(stack, state, world, pos, player, hand, hit);
     }
@@ -106,7 +106,7 @@ public abstract class FarmlandBlockMixin extends Block {
         super.onPlace(state, world, pos, oldState, notify);
 
         if (!world.isClientSide() && !oldState.is(state.getBlock()) && !state.getValue(SprinklerBlock.SPRINKLED) && SprinklerBlockEntity.isInActiveSprinklerRange(world, pos)) {
-            world.setBlock(pos, state.setValue(SprinklerBlock.SPRINKLED, true).setValue(FarmBlock.MOISTURE, 7), Block.UPDATE_CLIENTS);
+            world.setBlock(pos, state.setValue(SprinklerBlock.SPRINKLED, true).setValue(FarmlandBlock.MOISTURE, 7), Block.UPDATE_CLIENTS);
         }
     }
 }

@@ -5,7 +5,7 @@ import com.google.gson.JsonParser;
 import net.fabricmc.fabric.api.resource.SimpleSynchronousResourceReloadListener;
 import net.farmz.FarmMain;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.world.level.block.Block;
@@ -20,7 +20,7 @@ public class CropGrowthLoader implements SimpleSynchronousResourceReloadListener
     public static final Map<Block, Integer> CROP_GROWTH_TICKS = new HashMap<>();
 
     @Override
-    public ResourceLocation getFabricId() {
+    public Identifier getFabricId() {
         return FarmMain.identifierOf("crop_growth_loader");
     }
 
@@ -41,12 +41,12 @@ public class CropGrowthLoader implements SimpleSynchronousResourceReloadListener
                         if (key.equals("replace")) {
                             continue;
                         }
-                        ResourceLocation blockId = ResourceLocation.parse(key);
+                        Identifier blockId = Identifier.parse(key);
                         if (!BuiltInRegistries.BLOCK.containsKey(blockId)) {
                             FarmLoader.LOGGER.warn("Crop growth JSON references unknown block: {}, skipping.", key);
                             continue;
                         }
-                        Block block = BuiltInRegistries.BLOCK.get(blockId);
+                        Block block = BuiltInRegistries.BLOCK.getValue(blockId);
                         if (!(block instanceof CropBlock)) {
                             FarmLoader.LOGGER.warn("Crop growth JSON references block {} which is not a crop, skipping.", key);
                             continue;

@@ -1,6 +1,6 @@
 ### Added
-- Biome and dimension crop growth speed - datadriven
-### Fixed
-- Fixed spinkler bug
-### Changed
 - 
+### Fixed
+- 
+### Changed
+- Updated to mc 26.3

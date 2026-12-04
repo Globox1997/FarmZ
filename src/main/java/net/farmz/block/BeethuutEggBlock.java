@@ -9,6 +9,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
@@ -76,10 +77,10 @@ public class BeethuutEggBlock extends Block {
                 world.playSound(null, pos, SoundEvents.SNIFFER_EGG_HATCH, SoundSource.BLOCKS, 0.7F, 0.9F + random.nextFloat() * 0.2F);
                 if (!world.isClientSide()) {
                     world.destroyBlock(pos, false);
-                    BeethuutEntity beethuutEntity = EntityInit.BEETHUUT.create(world);
+                    BeethuutEntity beethuutEntity = EntityInit.BEETHUUT.create(world, EntitySpawnReason.BREEDING);
                     if (beethuutEntity != null) {
-                        Vec3 vec3d = pos.getCenter();
-                        beethuutEntity.moveTo(vec3d.x(), vec3d.y(), vec3d.z(), Mth.wrapDegrees(world.random.nextFloat() * 360.0F), 0.0F);
+                        Vec3 vec3d = Vec3.atCenterOf(pos);
+                        beethuutEntity.snapTo(vec3d.x(), vec3d.y(), vec3d.z(), Mth.wrapDegrees(world.getRandom().nextFloat() * 360.0F), 0.0F);
                         world.addFreshEntity(beethuutEntity);
                     }
                 }

@@ -17,16 +17,16 @@ public abstract class ChorusPlantBlockMixin extends PipeBlock {
         super(radius, settings);
     }
 
-    @WrapOperation(method = "getStateWithConnections", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/block/state/BlockState;is(Lnet/minecraft/world/level/block/Block;)Z"))
-    private static boolean withConnectionPropertiesMixin(BlockState instance, Block block, Operation<Boolean> original) {
+    @WrapOperation(method = "getStateWithConnections", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/block/state/BlockState;is(Ljava/lang/Object;)Z"))
+    private static boolean withConnectionPropertiesMixin(BlockState instance, Object block, Operation<Boolean> original) {
         if (instance.is(BlockInit.GOLDEN_CHORUS_FLOWER)) {
             return true;
         }
         return original.call(instance, block);
     }
 
-    @WrapOperation(method = "updateShape", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/block/state/BlockState;is(Lnet/minecraft/world/level/block/Block;)Z", ordinal = 1))
-    private boolean getStateForNeighborUpdateMixin(BlockState instance, Block block, Operation<Boolean> original) {
+    @WrapOperation(method = "updateShape", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/block/state/BlockState;is(Ljava/lang/Object;)Z", ordinal = 1))
+    private boolean getStateForNeighborUpdateMixin(BlockState instance, Object block, Operation<Boolean> original) {
         if (instance.is(BlockInit.GOLDEN_CHORUS_FLOWER)) {
             return true;
         }

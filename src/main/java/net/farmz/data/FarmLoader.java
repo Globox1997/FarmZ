@@ -5,7 +5,7 @@ import com.google.gson.JsonParser;
 import net.fabricmc.fabric.api.resource.SimpleSynchronousResourceReloadListener;
 import net.farmz.FarmMain;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 import org.apache.logging.log4j.LogManager;
@@ -20,20 +20,20 @@ public class FarmLoader implements SimpleSynchronousResourceReloadListener {
 
     public static final Logger LOGGER = LogManager.getLogger("FarmZ");
 
-    public static final Map<ResourceLocation, Integer> GOLD_CHANCE_ITEMS = new HashMap<>();
-    public static final Map<ResourceLocation, Integer> CLIENT_GOLD_CHANCE_ITEMS = new HashMap<>();
+    public static final Map<Identifier, Integer> GOLD_CHANCE_ITEMS = new HashMap<>();
+    public static final Map<Identifier, Integer> CLIENT_GOLD_CHANCE_ITEMS = new HashMap<>();
 
     @Override
-    public ResourceLocation getFabricId() {
+    public Identifier getFabricId() {
         return FarmMain.identifierOf("farm_loader");
     }
 
     @Override
     public void onResourceManagerReload(ResourceManager resourceManager) {
-        Map<ResourceLocation, Integer> goldChanceItems = new HashMap<>();
+        Map<Identifier, Integer> goldChanceItems = new HashMap<>();
 
         resourceManager.listResourceStacks("farmer", id -> id.getPath().endsWith(".json")).forEach((id, resources) -> {
-            Map<ResourceLocation, Integer> fileEntries = new HashMap<>();
+            Map<Identifier, Integer> fileEntries = new HashMap<>();
             for (Resource resource : resources) {
                 try (InputStream stream = resource.open()) {
                     JsonObject json = JsonParser.parseReader(new InputStreamReader(stream)).getAsJsonObject();
@@ -45,7 +45,7 @@ public class FarmLoader implements SimpleSynchronousResourceReloadListener {
                         if (key.equals("replace")) {
                             continue;
                         }
-                        ResourceLocation itemId = ResourceLocation.parse(key);
+                        Identifier itemId = Identifier.parse(key);
                         if (!BuiltInRegistries.ITEM.containsKey(itemId)) {
                             LOGGER.warn("Item JSON references unknown item: {}, skipping.", key);
                             continue;

@@ -1,24 +1,22 @@
 package net.farmz.mixin.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.farmz.FarmMain;
-import net.farmz.init.ItemInit;
 import net.farmz.item.model.FarmersHatModel;
+import net.farmz.util.FarmersHatRenderState;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.HeadedModel;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.entity.ItemRenderer;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.CustomHeadLayer;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.Unit;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -29,39 +27,34 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Environment(EnvType.CLIENT)
 @Mixin(CustomHeadLayer.class)
-public abstract class HeadFeatureRendererMixin<T extends LivingEntity, M extends EntityModel<T>> extends RenderLayer<T, M> {
+public abstract class HeadFeatureRendererMixin<S extends LivingEntityRenderState, M extends EntityModel<S> & HeadedModel> extends RenderLayer<S, M> {
 
-    public HeadFeatureRendererMixin(RenderLayerParent<T, M> context) {
+    public HeadFeatureRendererMixin(RenderLayerParent<S, M> context) {
         super(context);
     }
 
     @Shadow
     @Final
-    private float scaleX;
-    @Shadow
-    @Final
-    private float scaleY;
-    @Shadow
-    @Final
-    private float scaleZ;
+    private CustomHeadLayer.Transforms transforms;
+
     @Unique
-    private static final ResourceLocation TEXTURE = FarmMain.identifierOf("textures/item/farmers_hat_3d.png");
+    private static final Identifier TEXTURE = FarmMain.identifierOf("textures/item/farmers_hat_3d.png");
 
     @Unique
     private static final FarmersHatModel farmersHatModel = new FarmersHatModel(FarmersHatModel.getTexturedModelData().bakeRoot());
 
-    @Inject(method = "render(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;ILnet/minecraft/world/entity/LivingEntity;FFFFFF)V", at = @At("HEAD"), cancellable = true)
-    private void renderMixin(PoseStack matrixStack, MultiBufferSource vertexConsumerProvider, int i, LivingEntity livingEntity, float f, float g, float h, float j, float k, float l,
-                             CallbackInfo info) {
-        ItemStack itemStack = livingEntity.getItemBySlot(EquipmentSlot.HEAD);
-        if (!itemStack.isEmpty() && itemStack.getItem() == ItemInit.FARMERS_HAT) {
+    @Inject(method = "submit(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;ILnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;FF)V", at = @At("HEAD"), cancellable = true)
+    private void renderMixin(PoseStack matrixStack, SubmitNodeCollector submitNodeCollector, int i, LivingEntityRenderState state, float yRot, float xRot, CallbackInfo info) {
+        Boolean foil = state.getData(FarmersHatRenderState.FARMERS_HAT_FOIL);
+        if (foil != null) {
             matrixStack.pushPose();
-            matrixStack.scale(this.scaleX, this.scaleY, this.scaleZ);
-            ((HeadedModel) this.getParentModel()).getHead().translateAndRotate(matrixStack);
+            matrixStack.scale(this.transforms.horizontalScale(), this.transforms.verticalScale(), this.transforms.horizontalScale());
+            M parentModel = this.getParentModel();
+            parentModel.root().translateAndRotate(matrixStack);
+            parentModel.translateToHead(matrixStack);
             matrixStack.translate(0.0D, -2.05D, 0.0D);
             matrixStack.scale(1.19F, 1.19F, 1.19F);
-            VertexConsumer vertexConsumer = ItemRenderer.getArmorFoilBuffer(vertexConsumerProvider, HeadFeatureRendererMixin.farmersHatModel.renderType(TEXTURE), itemStack.hasFoil());
-            HeadFeatureRendererMixin.farmersHatModel.renderToBuffer(matrixStack, vertexConsumer, i, OverlayTexture.NO_OVERLAY);
+            submitNodeCollector.submitModel(HeadFeatureRendererMixin.farmersHatModel, Unit.INSTANCE, matrixStack, foil ? RenderTypes.armorCutoutNoCullGlint(TEXTURE) : RenderTypes.armorCutoutNoCull(TEXTURE), i, OverlayTexture.NO_OVERLAY, state.outlineColor);
             matrixStack.popPose();
             info.cancel();
         }

@@ -1,5 +1,5 @@
 plugins {
-	id 'fabric-loom' version '1.14-SNAPSHOT'
+	id 'net.fabricmc.fabric-loom' version '1.19.7'
 	id 'maven-publish'
 }
 
@@ -17,41 +17,40 @@ repositories {
 }
 
 fabricApi {
-	configureDataGeneration()
+	configureDataGeneration {
+		client = true
+	}
 }
 
 dependencies {
-	// To change the versions see the gradle.properties file
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"
-	mappings loom.officialMojangMappings()
-	modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
 
-	// Fabric API. This is technically optional, but you probably want it anyway.
-	modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
-	
-	// Config
-	modImplementation ("me.shedaniel.cloth:cloth-config-fabric:${project.cloth_config_version}") {
-    	exclude(group: "net.fabricmc.fabric-api")
-  	}
-	// Modmenu
-	modCompileOnly modRuntimeOnly("com.terraformersmc:modmenu:${project.mod_menu_version}"),{
+	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+
+	implementation ("me.shedaniel.cloth:cloth-config-fabric:${project.cloth_config_version}") {
 		exclude(group: "net.fabricmc.fabric-api")
 	}
-	// LevelZ
-	modCompileOnly ('maven.modrinth:levelz:2.0.6+1.21.1') {
+	compileOnly runtimeOnly("com.terraformersmc:modmenu:${project.mod_menu_version}"),{
 		exclude(group: "net.fabricmc.fabric-api")
 	}
-	// Farm and Charm
-	modCompileOnly ('maven.modrinth:lets-do-farm-charm:dBeMI34d') {
+	compileOnly ('maven.modrinth:levelz:2.1.0+26.3-fabric') {
 		exclude(group: "net.fabricmc.fabric-api")
 	}
-	// Fabric Seasons
-	modCompileOnly ('maven.modrinth:fabric-seasons:2mIvRTNp') {
+	compileOnly ('maven.modrinth:serene-seasons:ebrw0hDS') {
 		exclude(group: "net.fabricmc.fabric-api")
 	}
-	// Serene Seasons
-	modCompileOnly ('maven.modrinth:serene-seasons:q34wStJM') {
-		exclude(group: "net.fabricmc.fabric-api")
+}
+
+sourceSets {
+	main {
+		java {
+			exclude 'net/farmz/compat/FarmAndCharmCompat.java'
+			exclude 'net/farmz/compat/FabricSeasonsCompat.java'
+			exclude 'net/farmz/compat/GoldenTomatoCropBodyBlock.java'
+			exclude 'net/farmz/compat/GoldenTomatoCropHeadBlock.java'
+			exclude 'net/farmz/mixin/compat/**'
+		}
 	}
 }
 
@@ -64,7 +63,7 @@ processResources {
 }
 
 tasks.withType(JavaCompile).configureEach {
-	it.options.release = 21
+	it.options.release = 25
 }
 
 java {
@@ -73,8 +72,9 @@ java {
 	// If you remove this line, sources will not be generated.
 	withSourcesJar()
 
-	sourceCompatibility = JavaVersion.VERSION_21
-	targetCompatibility = JavaVersion.VERSION_21
+	toolchain {
+		languageVersion = JavaLanguageVersion.of(25)
+	}
 }
 
 jar {

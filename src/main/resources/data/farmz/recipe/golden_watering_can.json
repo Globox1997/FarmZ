@@ -2,9 +2,7 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "d": {
-      "item": "minecraft:gold_ingot"
-    }
+    "d": "minecraft:gold_ingot"
   },
   "pattern": [
     "  d",

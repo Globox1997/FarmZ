@@ -16,7 +16,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.BushBlock;
+import net.minecraft.world.level.block.VegetationBlock;
 import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
@@ -29,7 +29,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(CropBlock.class)
-public abstract class CropBlockMixin extends BushBlock {
+public abstract class CropBlockMixin extends VegetationBlock {
 
     public CropBlockMixin(Properties settings) {
         super(settings);
@@ -52,13 +52,13 @@ public abstract class CropBlockMixin extends BushBlock {
                 world.setBlockAndUpdate(pos.below(), world.getBlockState(pos.below()).setValue(SprinklerBlock.EGG, false));
                 return BlockInit.BEETHUUT_EGG.defaultBlockState();
             } else if (state.hasProperty(SprinklerBlock.GOLDEN) && state.getValue(SprinklerBlock.GOLDEN)) {
-                Block block = BuiltInRegistries.BLOCK.get(FarmMain.identifierOf("golden_" + BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath()));
+                Block block = BuiltInRegistries.BLOCK.getValue(FarmMain.identifierOf("golden_" + BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath()));
                 if (!block.defaultBlockState().isAir()) {
-                    return BuiltInRegistries.BLOCK.get(FarmMain.identifierOf("golden_" + BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath())).defaultBlockState();
+                    return BuiltInRegistries.BLOCK.getValue(FarmMain.identifierOf("golden_" + BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath())).defaultBlockState();
                 }
-                block = BuiltInRegistries.BLOCK.get(FarmMain.identifierOf("glistering_" + BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath()));
+                block = BuiltInRegistries.BLOCK.getValue(FarmMain.identifierOf("glistering_" + BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath()));
                 if (!block.defaultBlockState().isAir()) {
-                    return BuiltInRegistries.BLOCK.get(FarmMain.identifierOf("glistering_" + BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath())).defaultBlockState();
+                    return BuiltInRegistries.BLOCK.getValue(FarmMain.identifierOf("glistering_" + BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath())).defaultBlockState();
                 }
             }
         }
@@ -132,16 +132,16 @@ public abstract class CropBlockMixin extends BushBlock {
                     return;
                 }
             }
+            if (!oldState.is(state.getBlock())) {
+                CropGrowthUtil.removeLastGrowthTime(serverWorld, pos);
+            }
             CropGrowthUtil.scheduleGrowthTick(serverWorld, pos, state);
         }
     }
 
     @Override
-    protected void onRemove(BlockState state, Level world, BlockPos pos, BlockState newState, boolean moved) {
-        super.onRemove(state, world, pos, newState, moved);
-
-        if (!state.is(newState.getBlock()) && world instanceof ServerLevel serverWorld) {
-            CropGrowthUtil.removeLastGrowthTime(serverWorld, pos);
-        }
+    protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel world, BlockPos pos, boolean moved) {
+        super.affectNeighborsAfterRemoval(state, world, pos, moved);
+        CropGrowthUtil.removeLastGrowthTime(world, pos);
     }
 }

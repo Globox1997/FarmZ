@@ -1,61 +1,61 @@
 package net.farmz.loader;
 
-import net.fabricmc.fabric.api.datagen.v1.FabricDataOutput;
-import net.fabricmc.fabric.api.datagen.v1.provider.FabricTagProvider;
+import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
+import net.fabricmc.fabric.api.datagen.v1.provider.FabricTagsProvider;
 import net.farmz.init.BlockInit;
 import net.farmz.init.ItemInit;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.tags.BlockTags;
 import java.util.concurrent.CompletableFuture;
 
-public class BlockTagLoader extends FabricTagProvider.BlockTagProvider {
+public class BlockTagLoader extends FabricTagsProvider.BlockTagsProvider {
 
-    public BlockTagLoader(FabricDataOutput output, CompletableFuture<HolderLookup.Provider> registriesFuture) {
+    public BlockTagLoader(FabricPackOutput output, CompletableFuture<HolderLookup.Provider> registriesFuture) {
         super(output, registriesFuture);
     }
 
     @Override
     protected void addTags(HolderLookup.Provider wrapperLookup) {
-            getOrCreateTagBuilder(BlockTags.FLOWERS).add(BlockInit.GOLDEN_CHORUS_FLOWER);
-            getOrCreateTagBuilder(BlockTags.MINEABLE_WITH_AXE).add(BlockInit.GOLDEN_CHORUS_FLOWER);
-            getOrCreateTagBuilder(BlockTags.SWORD_EFFICIENT).add(BlockInit.GOLDEN_CHORUS_FLOWER);
+            builder(BlockTags.FLOWERS).add(BlockInit.GOLDEN_CHORUS_FLOWER.builtInRegistryHolder().key());
+            builder(BlockTags.MINEABLE_WITH_AXE).add(BlockInit.GOLDEN_CHORUS_FLOWER.builtInRegistryHolder().key());
+            builder(BlockTags.SWORD_EFFICIENT).add(BlockInit.GOLDEN_CHORUS_FLOWER.builtInRegistryHolder().key());
 
-            getOrCreateTagBuilder(BlockTags.CROPS).add(BlockInit.GLISTERING_SWEET_BERRY_BUSH);
-            getOrCreateTagBuilder(BlockTags.FALL_DAMAGE_RESETTING).add(BlockInit.GLISTERING_SWEET_BERRY_BUSH);
-            getOrCreateTagBuilder(BlockTags.MINEABLE_WITH_AXE).add(BlockInit.GLISTERING_SWEET_BERRY_BUSH);
-            getOrCreateTagBuilder(BlockTags.SWORD_EFFICIENT).add(BlockInit.GLISTERING_SWEET_BERRY_BUSH);
+            builder(BlockTags.CROPS).add(BlockInit.GLISTERING_SWEET_BERRY_BUSH.builtInRegistryHolder().key());
+            builder(BlockTags.FALL_DAMAGE_RESETTING).add(BlockInit.GLISTERING_SWEET_BERRY_BUSH.builtInRegistryHolder().key());
+            builder(BlockTags.MINEABLE_WITH_AXE).add(BlockInit.GLISTERING_SWEET_BERRY_BUSH.builtInRegistryHolder().key());
+            builder(BlockTags.SWORD_EFFICIENT).add(BlockInit.GLISTERING_SWEET_BERRY_BUSH.builtInRegistryHolder().key());
 
-            getOrCreateTagBuilder(BlockTags.CROPS).add(BlockInit.GOLDEN_POTATOES);
-            getOrCreateTagBuilder(BlockTags.MINEABLE_WITH_AXE).add(BlockInit.GOLDEN_POTATOES);
-            getOrCreateTagBuilder(BlockTags.MAINTAINS_FARMLAND).add(BlockInit.GOLDEN_POTATOES);
+            builder(BlockTags.CROPS).add(BlockInit.GOLDEN_POTATOES.builtInRegistryHolder().key());
+            builder(BlockTags.MINEABLE_WITH_AXE).add(BlockInit.GOLDEN_POTATOES.builtInRegistryHolder().key());
+            builder(BlockTags.MAINTAINS_FARMLAND).add(BlockInit.GOLDEN_POTATOES.builtInRegistryHolder().key());
 
-            getOrCreateTagBuilder(BlockTags.CROPS).add(BlockInit.GOLDEN_WHEAT);
-            getOrCreateTagBuilder(BlockTags.MINEABLE_WITH_AXE).add(BlockInit.GOLDEN_WHEAT);
-            getOrCreateTagBuilder(BlockTags.MAINTAINS_FARMLAND).add(BlockInit.GOLDEN_WHEAT);
+            builder(BlockTags.CROPS).add(BlockInit.GOLDEN_WHEAT.builtInRegistryHolder().key());
+            builder(BlockTags.MINEABLE_WITH_AXE).add(BlockInit.GOLDEN_WHEAT.builtInRegistryHolder().key());
+            builder(BlockTags.MAINTAINS_FARMLAND).add(BlockInit.GOLDEN_WHEAT.builtInRegistryHolder().key());
 
-            getOrCreateTagBuilder(BlockTags.MINEABLE_WITH_AXE).add(BlockInit.GOLDEN_COCOA);
-            getOrCreateTagBuilder(BlockTags.SWORD_EFFICIENT).add(BlockInit.GOLDEN_COCOA);
+            builder(BlockTags.MINEABLE_WITH_AXE).add(BlockInit.GOLDEN_COCOA.builtInRegistryHolder().key());
+            builder(BlockTags.SWORD_EFFICIENT).add(BlockInit.GOLDEN_COCOA.builtInRegistryHolder().key());
 
-            getOrCreateTagBuilder(BlockTags.CROPS).add(BlockInit.GOLDEN_CARROTS);
-            getOrCreateTagBuilder(BlockTags.MINEABLE_WITH_AXE).add(BlockInit.GOLDEN_CARROTS);
-            getOrCreateTagBuilder(BlockTags.MAINTAINS_FARMLAND).add(BlockInit.GOLDEN_CARROTS);
+            builder(BlockTags.CROPS).add(BlockInit.GOLDEN_CARROTS.builtInRegistryHolder().key());
+            builder(BlockTags.MINEABLE_WITH_AXE).add(BlockInit.GOLDEN_CARROTS.builtInRegistryHolder().key());
+            builder(BlockTags.MAINTAINS_FARMLAND).add(BlockInit.GOLDEN_CARROTS.builtInRegistryHolder().key());
 
-            getOrCreateTagBuilder(BlockTags.CROPS).add(BlockInit.GOLDEN_BEETROOTS);
-            getOrCreateTagBuilder(BlockTags.MINEABLE_WITH_AXE).add(BlockInit.GOLDEN_BEETROOTS);
-            getOrCreateTagBuilder(BlockTags.MAINTAINS_FARMLAND).add(BlockInit.GOLDEN_BEETROOTS);
+            builder(BlockTags.CROPS).add(BlockInit.GOLDEN_BEETROOTS.builtInRegistryHolder().key());
+            builder(BlockTags.MINEABLE_WITH_AXE).add(BlockInit.GOLDEN_BEETROOTS.builtInRegistryHolder().key());
+            builder(BlockTags.MAINTAINS_FARMLAND).add(BlockInit.GOLDEN_BEETROOTS.builtInRegistryHolder().key());
 
-            getOrCreateTagBuilder(BlockTags.BEE_GROWABLES).add(BlockInit.GLISTERING_CAVE_VINES);
-            getOrCreateTagBuilder(BlockTags.BEE_GROWABLES).add(BlockInit.GLISTERING_CAVE_VINES_PLANT);
-            getOrCreateTagBuilder(BlockTags.CLIMBABLE).add(BlockInit.GLISTERING_CAVE_VINES);
-            getOrCreateTagBuilder(BlockTags.CLIMBABLE).add(BlockInit.GLISTERING_CAVE_VINES_PLANT);
-            getOrCreateTagBuilder(BlockTags.CAVE_VINES).add(BlockInit.GLISTERING_CAVE_VINES);
-            getOrCreateTagBuilder(BlockTags.CAVE_VINES).add(BlockInit.GLISTERING_CAVE_VINES_PLANT);
-            getOrCreateTagBuilder(BlockTags.MOSS_REPLACEABLE).add(BlockInit.GLISTERING_CAVE_VINES);
-            getOrCreateTagBuilder(BlockTags.MINEABLE_WITH_AXE).add(BlockInit.GLISTERING_CAVE_VINES);
-            getOrCreateTagBuilder(BlockTags.MINEABLE_WITH_AXE).add(BlockInit.GLISTERING_CAVE_VINES_PLANT);
-            getOrCreateTagBuilder(BlockTags.SWORD_EFFICIENT).add(BlockInit.GLISTERING_CAVE_VINES);
-            getOrCreateTagBuilder(BlockTags.SWORD_EFFICIENT).add(BlockInit.GLISTERING_CAVE_VINES_PLANT);
+            builder(BlockTags.BEE_GROWABLES).add(BlockInit.GLISTERING_CAVE_VINES.builtInRegistryHolder().key());
+            builder(BlockTags.BEE_GROWABLES).add(BlockInit.GLISTERING_CAVE_VINES_PLANT.builtInRegistryHolder().key());
+            builder(BlockTags.CLIMBABLE).add(BlockInit.GLISTERING_CAVE_VINES.builtInRegistryHolder().key());
+            builder(BlockTags.CLIMBABLE).add(BlockInit.GLISTERING_CAVE_VINES_PLANT.builtInRegistryHolder().key());
+            builder(BlockTags.CAVE_VINES).add(BlockInit.GLISTERING_CAVE_VINES.builtInRegistryHolder().key());
+            builder(BlockTags.CAVE_VINES).add(BlockInit.GLISTERING_CAVE_VINES_PLANT.builtInRegistryHolder().key());
+            builder(BlockTags.MOSS_REPLACEABLE).add(BlockInit.GLISTERING_CAVE_VINES.builtInRegistryHolder().key());
+            builder(BlockTags.MINEABLE_WITH_AXE).add(BlockInit.GLISTERING_CAVE_VINES.builtInRegistryHolder().key());
+            builder(BlockTags.MINEABLE_WITH_AXE).add(BlockInit.GLISTERING_CAVE_VINES_PLANT.builtInRegistryHolder().key());
+            builder(BlockTags.SWORD_EFFICIENT).add(BlockInit.GLISTERING_CAVE_VINES.builtInRegistryHolder().key());
+            builder(BlockTags.SWORD_EFFICIENT).add(BlockInit.GLISTERING_CAVE_VINES_PLANT.builtInRegistryHolder().key());
 
-            getOrCreateTagBuilder(BlockTags.MINEABLE_WITH_AXE).add(BlockInit.SPRINKLER);
+            builder(BlockTags.MINEABLE_WITH_AXE).add(BlockInit.SPRINKLER.builtInRegistryHolder().key());
     }
 }

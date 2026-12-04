@@ -2,15 +2,9 @@
   "type": "minecraft:crafting_shaped",
   "category": "redstone",
   "key": {
-    "d": {
-      "tag": "minecraft:planks"
-    },
-    "e": {
-      "item": "minecraft:barrel"
-    },
-    "f": {
-      "item": "minecraft:iron_ingot"
-    }
+    "d": "#minecraft:planks",
+    "e": "minecraft:barrel",
+    "f": "minecraft:iron_ingot"
   },
   "pattern": [
     "fdf",

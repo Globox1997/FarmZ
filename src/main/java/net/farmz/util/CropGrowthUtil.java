@@ -1,6 +1,5 @@
 package net.farmz.util;
 
-import net.farmz.compat.FarmAndCharmCompat;
 import net.farmz.compat.SeasonsCompat;
 import net.farmz.data.BiomeGrowthLoader;
 import net.farmz.data.CropGrowthLoader;
@@ -9,10 +8,10 @@ import net.farmz.init.ConfigInit;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
-import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CropBlock;
-import net.minecraft.world.level.block.FarmBlock;
+import net.minecraft.world.level.block.FarmlandBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import java.util.HashMap;
@@ -35,7 +34,7 @@ public class CropGrowthUtil {
         long time = world.getGameTime();
         Long lastGrowthTime = getLastGrowthTime(world, pos);
         float multiplier = getGrowthMultiplier(world, pos, state);
-        if (lastGrowthTime == null || multiplier <= 0.0F || world.getGameRules().getInt(GameRules.RULE_RANDOMTICKING) <= 0 || world.getRawBrightness(pos, 0) < 9) {
+        if (lastGrowthTime == null || multiplier <= 0.0F || world.getGameRules().get(GameRules.RANDOM_TICK_SPEED) <= 0 || world.getRawBrightness(pos, 0) < 9) {
             setLastGrowthTime(world, pos, time);
             return 0;
         }
@@ -79,9 +78,9 @@ public class CropGrowthUtil {
     }
 
     private static float getGrowthMultiplier(ServerLevel world, BlockPos pos, BlockState state) {
-        float multiplier = SeasonsCompat.getGrowthMultiplier(world, pos, state) * FarmAndCharmCompat.getRainGrowthMultiplier(world, pos) * BiomeGrowthLoader.getGrowthMultiplier(world, pos, state);
+        float multiplier = SeasonsCompat.getGrowthMultiplier(world, pos, state) * BiomeGrowthLoader.getGrowthMultiplier(world, pos, state);
         BlockState soilState = world.getBlockState(pos.below());
-        if (soilState.is(Blocks.FARMLAND) && soilState.getValue(FarmBlock.MOISTURE) <= 0) {
+        if (soilState.is(Blocks.FARMLAND) && soilState.getValue(FarmlandBlock.MOISTURE) <= 0) {
             multiplier *= ConfigInit.CONFIG.dryFarmlandGrowthMultiplier;
         }
         return multiplier;
@@ -103,7 +102,7 @@ public class CropGrowthUtil {
     private static void setLastGrowthTime(ServerLevel world, BlockPos pos, long time) {
         LevelChunk chunk = world.getChunkAt(pos);
         chunk.getAttachedOrCreate(AttachmentInit.CROP_GROWTH_TIMES, HashMap::new).put(pos.asLong(), time);
-        chunk.setUnsaved(true);
+        chunk.markUnsaved();
     }
 
     public static void removeLastGrowthTime(ServerLevel world, BlockPos pos) {
@@ -113,7 +112,7 @@ public class CropGrowthUtil {
             if (growthTimes.isEmpty()) {
                 chunk.removeAttached(AttachmentInit.CROP_GROWTH_TIMES);
             }
-            chunk.setUnsaved(true);
+            chunk.markUnsaved();
         }
     }
 }

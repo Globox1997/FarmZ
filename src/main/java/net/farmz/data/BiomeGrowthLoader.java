@@ -13,7 +13,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
@@ -42,7 +42,7 @@ public class BiomeGrowthLoader implements SimpleSynchronousResourceReloadListene
     private static final Map<Block, Boolean> LISTED_CACHE = new HashMap<>();
 
     @Override
-    public ResourceLocation getFabricId() {
+    public Identifier getFabricId() {
         return FarmMain.identifierOf("biome_growth_loader");
     }
 
@@ -113,7 +113,7 @@ public class BiomeGrowthLoader implements SimpleSynchronousResourceReloadListene
             if (modifier.hasDownfallCondition() && Float.isNaN(downfall)) {
                 downfall = getDownfall(world, biome);
             }
-            if (modifier.matches(world.dimension().location(), biome, downfall)) {
+            if (modifier.matches(world.dimension().identifier(), biome, downfall)) {
                 multiplier *= modifier.getMultiplier(state);
             }
         }
@@ -130,24 +130,24 @@ public class BiomeGrowthLoader implements SimpleSynchronousResourceReloadListene
         return downfall;
     }
 
-    private static BiomeGrowthModifier parseModifier(ResourceLocation fileId, JsonObject json) {
-        Set<ResourceLocation> biomes = new HashSet<>();
+    private static BiomeGrowthModifier parseModifier(Identifier fileId, JsonObject json) {
+        Set<Identifier> biomes = new HashSet<>();
         List<TagKey<Biome>> biomeTags = new ArrayList<>();
         if (json.has("biomes")) {
             for (JsonElement element : json.getAsJsonArray("biomes")) {
                 String biome = element.getAsString();
                 if (biome.startsWith("#")) {
-                    biomeTags.add(TagKey.create(Registries.BIOME, ResourceLocation.parse(biome.substring(1))));
+                    biomeTags.add(TagKey.create(Registries.BIOME, Identifier.parse(biome.substring(1))));
                 } else {
-                    biomes.add(ResourceLocation.parse(biome));
+                    biomes.add(Identifier.parse(biome));
                 }
             }
         }
 
-        Set<ResourceLocation> dimensions = new HashSet<>();
+        Set<Identifier> dimensions = new HashSet<>();
         if (json.has("dimensions")) {
             for (JsonElement element : json.getAsJsonArray("dimensions")) {
-                dimensions.add(ResourceLocation.parse(element.getAsString()));
+                dimensions.add(Identifier.parse(element.getAsString()));
             }
         }
 
@@ -168,9 +168,9 @@ public class BiomeGrowthLoader implements SimpleSynchronousResourceReloadListene
                 String key = entry.getKey();
                 float cropMultiplier = parseMultiplier(fileId, key, entry.getValue());
                 if (key.startsWith("#")) {
-                    cropTags.put(TagKey.create(Registries.BLOCK, ResourceLocation.parse(key.substring(1))), cropMultiplier);
-                } else if (BuiltInRegistries.BLOCK.containsKey(ResourceLocation.parse(key))) {
-                    crops.put(BuiltInRegistries.BLOCK.get(ResourceLocation.parse(key)), cropMultiplier);
+                    cropTags.put(TagKey.create(Registries.BLOCK, Identifier.parse(key.substring(1))), cropMultiplier);
+                } else if (BuiltInRegistries.BLOCK.containsKey(Identifier.parse(key))) {
+                    crops.put(BuiltInRegistries.BLOCK.getValue(Identifier.parse(key)), cropMultiplier);
                 } else {
                     FarmLoader.LOGGER.warn("Biome growth file {} references unknown block: {}, skipping.", fileId, key);
                 }
@@ -192,7 +192,7 @@ public class BiomeGrowthLoader implements SimpleSynchronousResourceReloadListene
         }
     }
 
-    private static float parseMultiplier(ResourceLocation fileId, String key, JsonElement element) {
+    private static float parseMultiplier(Identifier fileId, String key, JsonElement element) {
         float multiplier = element.getAsFloat();
         if (multiplier < 0.0F) {
             FarmLoader.LOGGER.warn("Biome growth file {} has a negative multiplier for {}, using 0.", fileId, key);

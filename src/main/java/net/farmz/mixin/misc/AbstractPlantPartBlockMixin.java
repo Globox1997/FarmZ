@@ -13,10 +13,10 @@ import org.spongepowered.asm.mixin.injection.At;
 @Mixin(GrowingPlantBlock.class)
 public class AbstractPlantPartBlockMixin {
 
-    @WrapOperation(method = "canSurvive", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/block/state/BlockState;is(Lnet/minecraft/world/level/block/Block;)Z", ordinal = 1))
-    private boolean canPlaceAtMixin(BlockState instance, Block block, Operation<Boolean> original) {
+    @WrapOperation(method = "canSurvive", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/block/state/BlockState;is(Ljava/lang/Object;)Z", ordinal = 1))
+    private boolean canPlaceAtMixin(BlockState instance, Object block, Operation<Boolean> original) {
         if (instance.is(BlockInit.GLISTERING_CAVE_VINES) || instance.is(BlockInit.GLISTERING_CAVE_VINES_PLANT)) {
-            if (block.defaultBlockState().is(Blocks.CAVE_VINES_PLANT) || block.defaultBlockState().is(Blocks.CAVE_VINES)) {
+            if (block instanceof Block plantBlock && (plantBlock.defaultBlockState().is(Blocks.CAVE_VINES_PLANT) || plantBlock.defaultBlockState().is(Blocks.CAVE_VINES))) {
                 return true;
             }
         }

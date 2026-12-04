@@ -1,16 +1,10 @@
 {
   "type": "minecraft:smithing_transform",
-  "addition": {
-    "item": "minecraft:netherite_ingot"
-  },
-  "base": {
-    "item": "farmz:diamond_watering_can"
-  },
+  "addition": "minecraft:netherite_ingot",
+  "base": "farmz:diamond_watering_can",
   "result": {
     "count": 1,
     "id": "farmz:netherite_watering_can"
   },
-  "template": {
-    "item": "minecraft:netherite_upgrade_smithing_template"
-  }
+  "template": "minecraft:netherite_upgrade_smithing_template"
 }

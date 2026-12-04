@@ -2,9 +2,7 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "#": {
-      "item": "farmz:golden_wheat"
-    }
+    "#": "farmz:golden_wheat"
   },
   "pattern": [
     "###"

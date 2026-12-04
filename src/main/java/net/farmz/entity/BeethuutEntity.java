@@ -26,6 +26,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.BonemealSource;
 import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -61,11 +62,11 @@ public class BeethuutEntity extends PathfinderMob {
             BlockPos cropPos = this.blockPosition().above();
             BlockState cropState = serverWorld.getBlockState(cropPos);
             if (serverWorld.getBlockState(this.blockPosition()).is(Blocks.FARMLAND) && cropState.getBlock() instanceof CropBlock cropBlock && cropBlock.getAge(cropState) < cropBlock.getMaxAge()) {
-                cropBlock.performBonemeal(serverWorld, this.getRandom(), cropPos, cropState);
+                cropBlock.performBonemeal(serverWorld, this.getRandom(), cropPos, cropState, BonemealSource.MOB);
                 serverWorld.sendParticles(ParticleTypes.HAPPY_VILLAGER, cropPos.getX() + 0.5D, cropPos.getY() + 0.5D, cropPos.getZ() + 0.5D, 5, 0.25D, 0.25D, 0.25D, 0.0D);
                 this.playSound(SoundInit.BEETHUUT_IDLE_EVENT, 1.0f, 1.0f);
             } else if (this.getRandom().nextFloat() < 0.01f) {
-                this.spawnAtLocation(new ItemStack(Items.BEETROOT_SEEDS));
+                this.spawnAtLocation(serverWorld, new ItemStack(Items.BEETROOT_SEEDS));
                 this.playSound(SoundInit.BEETHUUT_IDLE_EVENT, 1.0f, 1.0f);
             }
         }
@@ -88,6 +89,6 @@ public class BeethuutEntity extends PathfinderMob {
 
     @Override
     protected void playStepSound(BlockPos pos, BlockState state) {
-        this.playSound(SoundEvents.WOLF_STEP, 0.15F, 1.0F);
+        this.playSound(SoundEvents.WOLF_STEP.value(), 0.15F, 1.0F);
     }
 }

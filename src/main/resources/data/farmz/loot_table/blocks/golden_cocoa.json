@@ -6,14 +6,14 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "functions": [
+          "modifier": [
             {
+              "type": "minecraft:set_count",
               "add": false,
-              "count": 3.0,
-              "function": "minecraft:set_count"
+              "count": 3.0
             },
             {
-              "function": "minecraft:explosion_decay"
+              "type": "minecraft:explosion_decay"
             }
           ],
           "name": "farmz:golden_cocoa_beans"

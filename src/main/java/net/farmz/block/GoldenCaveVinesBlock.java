@@ -5,7 +5,7 @@ import net.farmz.init.ItemInit;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -18,6 +18,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CaveVines;
@@ -48,18 +49,18 @@ public class GoldenCaveVinesBlock extends Block {
 
         float f = Mth.randomBetween(world.getRandom(), 0.8F, 1.2F);
         world.playSound(null, pos, SoundEvents.CAVE_VINES_PICK_BERRIES, SoundSource.BLOCKS, 1.0F, f);
-        BlockState blockState = BuiltInRegistries.BLOCK.get(ResourceLocation.withDefaultNamespace(BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath().replace("glistering_", ""))).defaultBlockState().setValue(CaveVines.BERRIES, false).trySetValue(SprinklerBlock.GOLDEN, true);
+        BlockState blockState = BuiltInRegistries.BLOCK.getValue(Identifier.withDefaultNamespace(BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath().replace("glistering_", ""))).defaultBlockState().setValue(CaveVines.BERRIES, false).trySetValue(SprinklerBlock.GOLDEN, true);
         world.setBlock(pos, blockState, Block.UPDATE_CLIENTS);
         world.gameEvent(GameEvent.BLOCK_CHANGE, pos, GameEvent.Context.of(player, blockState));
-        return InteractionResult.sidedSuccess(world.isClientSide());
+        return InteractionResult.SUCCESS;
     }
 
     @Override
-    public ItemStack getCloneItemStack(LevelReader world, BlockPos pos, BlockState state) {
+    protected ItemStack getCloneItemStack(LevelReader world, BlockPos pos, BlockState state, boolean includeData) {
         if (ItemInit.GOLDEN_CROP_ITEMS.containsKey(state.getBlock())) {
             return new ItemStack(ItemInit.GOLDEN_CROP_ITEMS.get(state.getBlock()));
         }
-        return super.getCloneItemStack(world, pos, state);
+        return super.getCloneItemStack(world, pos, state, includeData);
     }
 
     @Override
@@ -95,15 +96,15 @@ public class GoldenCaveVinesBlock extends Block {
     }
 
     @Override
-    protected BlockState updateShape(BlockState state, Direction direction, BlockState neighborState, LevelAccessor world, BlockPos pos, BlockPos neighborPos) {
-        if (direction == Direction.UP && !state.canSurvive(world, pos)) {
-            world.destroyBlock(pos, true);
+    protected BlockState updateShape(BlockState state, LevelReader world, ScheduledTickAccess ticks, BlockPos pos, Direction direction, BlockPos neighborPos, BlockState neighborState, RandomSource random) {
+        if (direction == Direction.UP && !state.canSurvive(world, pos) && world instanceof LevelAccessor levelAccessor) {
+            levelAccessor.destroyBlock(pos, true);
         }
         if (direction == Direction.DOWN && state.is(BlockInit.GLISTERING_CAVE_VINES_PLANT) && !neighborState.is(BlockTags.CAVE_VINES)) {
             return BlockInit.GLISTERING_CAVE_VINES.defaultBlockState().setValue(AGE, state.getValue(AGE));
         }
 
-        return super.updateShape(state, direction, neighborState, world, pos, neighborPos);
+        return super.updateShape(state, world, ticks, pos, direction, neighborPos, neighborState, random);
     }
 
 }

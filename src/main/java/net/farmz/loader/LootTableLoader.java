@@ -1,23 +1,23 @@
 package net.farmz.loader;
 
-import net.fabricmc.fabric.api.datagen.v1.FabricDataOutput;
-import net.fabricmc.fabric.api.datagen.v1.provider.FabricBlockLootTableProvider;
+import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
+import net.fabricmc.fabric.api.datagen.v1.provider.FabricBlockLootSubProvider;
 import net.farmz.init.BlockInit;
 import net.farmz.init.ItemInit;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.core.registries.Registries;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.world.item.enchantment.Enchantment;
 import java.util.concurrent.CompletableFuture;
 
-public class LootTableLoader extends FabricBlockLootTableProvider {
+public class LootTableLoader extends FabricBlockLootSubProvider {
 
-    public LootTableLoader(FabricDataOutput dataOutput, CompletableFuture<HolderLookup.Provider> registryLookup) {
+    public LootTableLoader(FabricPackOutput dataOutput, CompletableFuture<HolderLookup.Provider> registryLookup) {
         super(dataOutput, registryLookup);
     }
 
     @Override
     public void generate() {
-        HolderLookup.RegistryLookup<Enchantment> impl = this.registries.lookupOrThrow(Registries.ENCHANTMENT);
+        HolderGetter<Enchantment> impl = this.enchantments;
 //        this.addDrop(
 //                BlockInit.GLISTERING_SWEET_BERRY_BUSH,
 //                block -> this.applyExplosionDecay(

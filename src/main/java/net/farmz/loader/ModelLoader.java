@@ -1,16 +1,16 @@
 package net.farmz.loader;
 
-import net.fabricmc.fabric.api.datagen.v1.FabricDataOutput;
-import net.fabricmc.fabric.api.datagen.v1.provider.FabricModelProvider;
+import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
+import net.fabricmc.fabric.api.client.datagen.v1.provider.FabricModelProvider;
 import net.farmz.init.BlockInit;
 import net.farmz.init.ItemInit;
-import net.minecraft.data.models.BlockModelGenerators;
-import net.minecraft.data.models.ItemModelGenerators;
-import net.minecraft.data.models.model.ModelTemplates;
+import net.minecraft.client.data.models.BlockModelGenerators;
+import net.minecraft.client.data.models.ItemModelGenerators;
+import net.minecraft.client.data.models.model.ModelTemplates;
 
 public class ModelLoader extends FabricModelProvider {
 
-    public ModelLoader(FabricDataOutput output) {
+    public ModelLoader(FabricPackOutput output) {
         super(output);
     }
 

@@ -2,9 +2,7 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "d": {
-      "item": "minecraft:copper_ingot"
-    }
+    "d": "minecraft:copper_ingot"
   },
   "pattern": [
     "  d",
